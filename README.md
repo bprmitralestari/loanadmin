@@ -1,4 +1,4 @@
-# eLoanAdmin — Frontend (GitHub Pages)
+# eLoanAdmin — Frontend (GitHub Pages) v1.1.0
 
 Aplikasi manajemen administrasi kredit **PT BPR Mitra Lestari (Bank Mitra)**.
 Frontend ini statis (HTML, CSS, JavaScript). Semua data dan aturan ada di backend Google Apps Script.
@@ -17,8 +17,8 @@ PANDUAN-INSTALASI.md  ← panduan pemasangan lengkap
 
 ## Cara kerja singkat
 
-- Login memakai Google Identity Services. Token ID dikirim ke backend di setiap permintaan.
-- Backend memverifikasi token dan mencocokkan email dengan sheet `Pengguna` (RBAC).
+- Login memakai nama pengguna dan sandi. Backend memberi sesi bertanda tangan HMAC yang berlaku 8 jam.
+- Setiap permintaan membawa sesi. Backend memeriksa tanda tangan, masa berlaku, dan status akun di sheet `Pengguna` (RBAC).
 - Permintaan baca dan tulis dikirim sebagai POST JSON (`Content-Type: text/plain`) agar tidak memicu preflight CORS.
 - Data baca disimpan sementara di `localStorage` (stale-while-revalidate) agar layar terbuka instan.
 - Untuk memeriksa kecepatan di console browser: `Perf.table()` dan `Perf.summary()`.
