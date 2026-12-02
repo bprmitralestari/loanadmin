@@ -7,22 +7,19 @@
   'use strict';
   const TOKEN_KEY = 'elaon.token';
   const SWR_PREFIX = 'elaon.swr.';
-  const BACA = /^(config|me|dashboard|listPengajuan|getPengajuan|fileDokumen|getMaster|laporan|activityLog|exportCsv|pdfPengajuan|batch)$/;
+  const BACA = /^(config|me|listPengguna|dashboard|listPengajuan|getPengajuan|fileDokumen|getMaster|laporan|activityLog|exportCsv|pdfPengajuan|batch)$/;
   const inflight = {};
   const perf = [];
   let epochTulis = 0;
 
-  function token() { return localStorage.getItem(TOKEN_KEY) || ''; }
-  function setToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); }
-
-  // Waktu kedaluwarsa token ID Google (klaim exp di payload JWT).
-  function tokenExpMs() {
-    try {
-      const b = token().split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      return JSON.parse(atob(b + '='.repeat((4 - (b.length % 4)) % 4))).exp * 1000;
-    } catch (e) { return 0; }
+  // Sesi disimpan di localStorage bersama masa berlakunya.
+  function bacaSesi() {
+    try { return JSON.parse(localStorage.getItem(TOKEN_KEY)) || null; } catch (e) { return null; }
   }
-  function sesiHabis() { return !token() || tokenExpMs() <= Date.now() + 30000; }
+  function token() { const s = bacaSesi(); return s && s.token ? s.token : ''; }
+  function setSesi(t, exp) { localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: t, exp: exp })); }
+  function hapusSesi() { localStorage.removeItem(TOKEN_KEY); }
+  function punyaSesi() { const s = bacaSesi(); return !!(s && s.token && s.exp > Date.now() + 30000); }
 
   async function kirim(aksi, data) {
     const t0 = performance.now();
@@ -78,9 +75,9 @@
   window.API = {
     panggil: panggil,
     swr: swr,
-    setToken: setToken,
-    token: token,
-    sesiHabis: sesiHabis,
+    setSesi: setSesi,
+    hapusSesi: hapusSesi,
+    punyaSesi: punyaSesi,
     perf: perf
   };
 

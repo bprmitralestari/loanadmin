@@ -8,7 +8,7 @@
   const $ = function (s) { return document.querySelector(s); };
   const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   const rp = function (n) { return 'Rp ' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
-  const ROLE_LABEL = { AO: 'Account Officer', LOAN_ADMIN: 'Loan Admin', LEGAL: 'Bagian Legal', DIREKSI: 'Direksi / Direktur' };
+  const ROLE_LABEL = { AO: 'Account Officer', LOAN_ADMIN: 'Loan Admin', LEGAL: 'Bagian Legal', DIREKSI: 'Direksi / Direktur', ADMINISTRATOR: 'Administrator Sistem' };
   const TAHAP = { DRAFT: 'Draft AO', ADMIN: 'Pemeriksaan Admin', LEGAL: 'Review Legal', DIREKSI: 'Persetujuan Direksi', SIAP_AKAD: 'Siap Akad' };
   const TAHAP_CLS = { DRAFT: 'pill-draft', ADMIN: 'pill-admin', LEGAL: 'pill-legal', DIREKSI: 'pill-direksi', SIAP_AKAD: 'pill-siap' };
   const KELAS_KLAS = { A: 'Perorangan menikah (harta bersama)', B: 'Belum menikah, cerai, janda/duda', C: 'Pemilik jaminan meninggal (waris)', D: 'Perseroan Terbatas (PT)', E: 'CV, firma, koperasi, yayasan' };
@@ -92,46 +92,85 @@
     $('#app').classList.toggle('hidden', bagian !== 'app');
   }
 
-  function tungguGis(cb) {
-    if (window.google && google.accounts && google.accounts.id) return cb();
-    setTimeout(function () { tungguGis(cb); }, 200);
-  }
-
-  async function tampilkanLogin(pesan) {
+  function tampilkanLogin(pesan) {
     tampilkan('login');
     $('#loginMsg').textContent = pesan || '';
-    const cfg = await API.panggil('config');
-    if (!cfg.success || !cfg.data || !cfg.data.clientId) {
-      $('#loginMsg').textContent = 'GOOGLE_CLIENT_ID belum diisi di Script Properties Apps Script.';
-      return;
-    }
-    tungguGis(function () {
-      google.accounts.id.initialize({ client_id: cfg.data.clientId, callback: onCredential, auto_select: false });
-      google.accounts.id.renderButton($('#gisBtn'), { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'rectangular', width: 300, locale: 'id' });
-    });
+    $('#loginNama').focus();
   }
 
-  async function onCredential(resp) {
-    API.setToken(resp.credential);
-    await boot();
+  async function prosesLogin(e) {
+    e.preventDefault();
+    const btn = $('#btnLogin');
+    const sandi = $('#loginSandi').value;
+    btn.disabled = true;
+    loading(true);
+    const r = await API.panggil('login', { username: $('#loginNama').value.trim(), password: sandi });
+    loading(false);
+    btn.disabled = false;
+    if (!r.success) { $('#loginMsg').textContent = r.message; return; }
+    API.setSesi(r.token, r.exp);
+    st.me = r.me;
+    $('#loginSandi').value = '';
+    $('#loginMsg').textContent = '';
+    if (st.me.wajibGanti) return gantiSandiWajib(sandi);
+    masuk();
+  }
+
+  function masuk() {
+    tampilkan('app');
+    pasangShell();
+    route();
+  }
+
+  function keluar(pesan) {
+    API.hapusSesi();
+    st.me = null;
+    st.detId = '';
+    location.hash = '';
+    tampilkanLogin(pesan || '');
+  }
+
+  // Form sandi baru. Bila sandiSementara kosong, pengguna diminta mengisi sandi lama.
+  function formSandi(judul, teks, tampilLama) {
+    const lama = tampilLama ? '<label class="field"><span>Sandi lama</span><input id="mLama" type="password" autocomplete="current-password"></label>' : '';
+    return modal(judul, '<p>' + esc(teks) + '</p>' + lama +
+      '<label class="field"><span>Sandi baru (minimal 8 karakter, huruf dan angka)</span><input id="mBaru" type="password" autocomplete="new-password"></label>', [
+      { label: 'Batal', cls: 'ghost', nilai: function () { return null; } },
+      { label: 'Simpan sandi', cls: 'primary', nilai: function () {
+        const baru = $('#mBaru').value;
+        const l = tampilLama ? $('#mLama').value : '';
+        if (baru.length < 8 || !/[A-Za-z]/.test(baru) || !/[0-9]/.test(baru)) {
+          toast('Sandi minimal 8 karakter, memuat huruf dan angka.', 'error');
+          return undefined;
+        }
+        if (tampilLama && !l) { toast('Isi sandi lama.', 'error'); return undefined; }
+        return { lama: l, baru: baru };
+      } }
+    ]);
+  }
+
+  async function gantiSandiWajib(sandiSementara) {
+    const h = await formSandi('Ganti sandi', sandiSementara ? 'Anda masuk dengan sandi sementara. Buat sandi baru untuk melanjutkan.' : 'Anda wajib mengganti sandi sebelum melanjutkan.', !sandiSementara);
+    if (!h) return keluar('Silakan masuk kembali bila sudah siap mengganti sandi.');
+    loading(true);
+    const r = await API.panggil('gantiSandi', { sandiLama: sandiSementara || h.lama, sandiBaru: h.baru });
+    loading(false);
+    if (!r.success) { toast(r.message, 'error'); return gantiSandiWajib(sandiSementara); }
+    keluar('Sandi berhasil diganti. Silakan masuk dengan sandi baru.');
   }
 
   async function boot() {
-    if (API.sesiHabis()) {
-      API.setToken('');
-      return tampilkanLogin('Silakan masuk dengan akun Google Anda.');
-    }
+    if (!API.punyaSesi()) return tampilkanLogin('');
     loading(true);
     const r = await API.panggil('me');
     loading(false);
     if (!r.success) {
-      API.setToken('');
-      return tampilkanLogin(r.message);
+      API.hapusSesi();
+      return tampilkanLogin(r.code === 401 || r.code === 403 ? r.message : '');
     }
     st.me = r.me;
-    tampilkan('app');
-    pasangShell();
-    route();
+    if (st.me.wajibGanti) return gantiSandiWajib('');
+    masuk();
   }
 
   function pasangShell() {
@@ -152,7 +191,8 @@
     [/^#\/pengajuan\/(.+)$/, function (m) { return viewDetail(decodeURIComponent(m[1])); }],
     [/^#\/pengajuan$/, function () { return viewDaftar(); }],
     [/^#\/laporan$/, function () { return viewLaporan(); }],
-    [/^#\/master$/, function () { return viewMaster(); }]
+    [/^#\/master$/, function () { return viewMaster(); }],
+    [/^#\/pengguna$/, function () { return viewPengguna(); }]
   ];
 
   function route() {
@@ -163,7 +203,7 @@
       const aktif = (r === 'beranda' && (h === '#/beranda' || h === '' || h === '#/')) ||
         (r === 'pengajuan' && /^#\/pengajuan(\/(?!baru).*)?$/.test(h)) ||
         (r === 'baru' && h === '#/pengajuan/baru') ||
-        (r === 'laporan' && h === '#/laporan') || (r === 'master' && h === '#/master');
+        (r === 'laporan' && h === '#/laporan') || (r === 'master' && h === '#/master') || (r === 'pengguna' && h === '#/pengguna');
       a.classList.toggle('active', aktif);
     });
     for (let i = 0; i < RUTE.length; i++) {
@@ -729,6 +769,79 @@
     gambar();
   }
 
+  // ---------- Pengguna & akses (Administrator Sistem) ----------
+  async function viewPengguna() {
+    if (st.me.role !== 'ADMINISTRATOR') { $('#view').innerHTML = kosong('Halaman ini hanya untuk Administrator Sistem.'); return; }
+    $('#view').innerHTML = skeleton('Pengguna & Akses');
+    const r = await API.panggil('listPengguna');
+    if (!r.success) return gagal(r);
+    function gambar(items) {
+      $('#tblPengguna').innerHTML = '<div class="table-wrap"><table><thead><tr><th>Nama pengguna</th><th>Nama lengkap</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+        items.map(function (u) {
+          return '<tr><td class="num"><b>' + esc(u.username) + '</b></td><td>' + esc(u.nama) + (u.wajibGanti ? '<div class="muted">Wajib ganti sandi</div>' : '') + '</td>' +
+            '<td><span class="tag">' + esc(ROLE_LABEL[u.role] || u.role) + '</span></td>' +
+            '<td><span class="pill ' + (u.aktif ? 'pill-ok' : 'pill-bad') + '">' + (u.aktif ? 'Aktif' : 'Nonaktif') + '</span></td>' +
+            '<td><div class="actions"><button class="btn sm" data-reset="' + esc(u.username) + '">Reset sandi</button>' +
+            '<button class="btn sm" data-aktif="' + esc(u.username) + '" data-nilai="' + (u.aktif ? 'false' : 'true') + '">' + (u.aktif ? 'Nonaktifkan' : 'Aktifkan') + '</button></div></td></tr>';
+        }).join('') + '</tbody></table></div>';
+      document.querySelectorAll('[data-reset]').forEach(function (b) {
+        b.onclick = async function () {
+          const ok = await tanyaYa('Reset sandi', 'Sandi ' + b.dataset.reset + ' akan diganti dan semua sesinya diakhiri.');
+          if (!ok) return;
+          loading(true);
+          const x = await API.panggil('resetSandi', { username: b.dataset.reset });
+          loading(false);
+          if (!x.success) return gagal(x);
+          await tampilSandi(x.username, x.sandiSementara);
+          viewPengguna();
+        };
+      });
+      document.querySelectorAll('[data-aktif]').forEach(function (b) {
+        b.onclick = async function () {
+          loading(true);
+          const x = await API.panggil('ubahAktifPengguna', { username: b.dataset.aktif, aktif: b.dataset.nilai === 'true' });
+          loading(false);
+          if (!x.success) return gagal(x);
+          toast('Status ' + x.username + ' diperbarui.');
+          viewPengguna();
+        };
+      });
+    }
+    $('#view').innerHTML = '<div class="page-head"><div><h1>Pengguna &amp; Akses</h1><p class="sub">Kelola akun login dan peran. Sandi sementara ditampilkan sekali dan wajib diganti pengguna saat masuk pertama.</p></div>' +
+      '<div class="actions"><button class="btn primary" id="btnTambahUser">+ Tambah pengguna</button></div></div>' +
+      '<section class="card"><div id="tblPengguna"></div></section>';
+    gambar(r.items);
+    $('#btnTambahUser').onclick = tambahPenggunaForm;
+  }
+
+  async function tambahPenggunaForm() {
+    const opsiRole = Object.keys(ROLE_LABEL).map(function (k) { return '<option value="' + k + '">' + esc(ROLE_LABEL[k]) + '</option>'; }).join('');
+    const h = await modal('Tambah pengguna', '<div class="grid-form" style="grid-template-columns:1fr">' +
+      '<label class="field"><span>Nama pengguna (huruf kecil, angka, titik, strip)</span><input id="uNama" autocapitalize="off"></label>' +
+      '<label class="field"><span>Nama lengkap</span><input id="uLengkap"></label>' +
+      '<label class="field"><span>Peran</span><select id="uRole">' + opsiRole + '</select></label></div>', [
+      { label: 'Batal', cls: 'ghost', nilai: function () { return null; } },
+      { label: 'Buat akun', cls: 'primary', nilai: function () {
+        const v = { username: $('#uNama').value.trim().toLowerCase(), nama: $('#uLengkap').value.trim(), role: $('#uRole').value };
+        if (!v.username || !v.nama) { toast('Nama pengguna dan nama lengkap wajib diisi.', 'error'); return undefined; }
+        return v;
+      } }
+    ]);
+    if (!h) return;
+    loading(true);
+    const r = await API.panggil('tambahPengguna', h);
+    loading(false);
+    if (!r.success) return gagal(r);
+    await tampilSandi(r.username, r.sandiSementara);
+    viewPengguna();
+  }
+
+  function tampilSandi(username, sandi) {
+    return modal('Sandi sementara', '<p>Catat dan berikan kepada pengguna. Sandi <b>hanya tampil sekali</b> dan wajib diganti saat masuk pertama.</p>' +
+      '<div class="note info">Nama pengguna: <b>' + esc(username) + '</b><br>Sandi sementara: <b class="num">' + esc(sandi) + '</b></div>',
+      [{ label: 'Sudah saya catat', cls: 'primary', nilai: function () { return true; } }]);
+  }
+
   // ---------- Pengaturan umum ----------
   $('#formCari').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -738,12 +851,8 @@
     if (location.hash === '#/pengajuan') viewDaftar();
   });
   $('#btnMenu').onclick = function () { $('#sidebar').classList.toggle('open'); };
-  $('#btnLogout').onclick = function () {
-    API.setToken('');
-    if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
-    location.hash = '';
-    location.reload();
-  };
+  $('#btnLogout').onclick = function () { keluar('Anda sudah keluar dari sesi.'); };
+  $('#formLogin').addEventListener('submit', prosesLogin);
   window.addEventListener('hashchange', function () {
     $('#sidebar').classList.remove('open');
     route();
