@@ -31,8 +31,5 @@
   .viewer-col { position: static; }
 }
 
-/* Catatan lebih lega (revisi, checklist) */
-.catatan-box { min-width: 240px; width: 100%; min-height: 64px; }
-.catatan-besar { min-height: 160px; }
-.klas-seg { flex-wrap: wrap; }
-.klas-seg button { white-space: normal; text-align: left; line-height: 1.35; }
+/* v1.2.0: kotak catatan lebih besar agar mudah dibaca dan diisi */
+textarea.catatan-box { min-width: 280px; width: 100%; min-height: 72px; font-size: 14px; line-height: 1.5; }

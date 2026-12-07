@@ -2,15 +2,19 @@
 .hidden { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.login { position: fixed; inset: 0; display: grid; grid-template-columns: 3fr 2fr; padding: 0; place-items: stretch; min-height: 0; background: #F3F6FC; z-index: 50; overflow: auto; }
-.login-hero { position: relative; min-height: 100vh; display: flex; align-items: center; padding: 48px 56px; background: linear-gradient(135deg, #EAF2FF 0%, #D6E5FF 100%); background-size: cover; background-position: center; overflow: hidden; }
-.login-hero.has-hero { background-color: #0B2E6F; }
-.login-hero.has-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,33,86,.9) 0%, rgba(11,46,111,.62) 55%, rgba(11,46,111,.28) 100%); }
-.login-hero.has-hero .login-brand, .login-hero.has-hero .login-copy h1 { color: #fff; }
-.login-hero.has-hero .login-sub { color: #9CC2FF; }
-.login-hero.has-hero .login-desc, .login-hero.has-hero .login-copy p { color: #E3ECFA; }
-.login-hero.has-hero .login-feats li { color: #fff; }
-.login-hero.has-hero .login-feats .ico { background: rgba(255,255,255,.16); color: #fff; box-shadow: none; }
+.login { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr minmax(480px, 34%); background: #F3F6FC; z-index: 50; overflow: auto; }
+.login-hero { position: relative; min-height: 100vh; display: flex; align-items: flex-start; justify-content: flex-start; padding: 48px 56px; background: linear-gradient(135deg, #EAF2FF 0%, #D6E5FF 100%); background-size: cover; background-position: center right; overflow: hidden; }
+/* Gambar utama mengisi penuh area kiri (±60% layar). Teks dibaca dari kartu kaca di atasnya. */
+.login-hero.has-hero { background-size: cover; background-position: center; }
+.login-hero.has-hero::before { content: none; }
+/* Posisi judul di panel gambar, diatur dari menu Tampilan Halaman Login */
+.login-hero[data-vpos="atas"] { align-items: flex-start; }
+.login-hero[data-vpos="tengah"] { align-items: center; }
+.login-hero[data-vpos="bawah"] { align-items: flex-end; }
+.login-hero[data-hpos="kiri"] { justify-content: flex-start; }
+.login-hero[data-hpos="tengah"] { justify-content: center; }
+.login-hero[data-hpos="kanan"] { justify-content: flex-end; }
+.login-hero.has-hero .login-hero-inner { background: rgba(255,255,255,.92); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 22px; padding: 36px 40px; box-shadow: 0 20px 50px rgba(15,40,90,.18); }
 .login-hero-inner { position: relative; max-width: 520px; display: flex; flex-direction: column; gap: 28px; }
 .login-brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; color: #0B2E6F; }
 .login-brand img { width: 44px; height: 44px; object-fit: contain; }
@@ -61,9 +65,15 @@
 
 @media (max-width: 900px) {
   .login { grid-template-columns: 1fr; }
-  .login-hero { min-height: 0; height: 34vh; padding: 22px; }
-  .login-hero.has-hero .login-desc, .login-hero.has-hero #lExtra, .login-hero.has-hero .login-feats { display: none; }
-  .login-hero-inner { gap: 10px; }
-  .login-copy h1 { font-size: 26px; }
-  .login-sub { font-size: 18px; }
+  /* Di HP gambar tampil sebagai banner proporsional di atas; form login tetap di bawahnya. */
+  .login-hero { min-height: 0; height: 34vh; min-height: 200px; padding: 16px; align-items: flex-end; }
+  .login-hero.has-hero .login-hero-inner { padding: 14px 16px; border-radius: 16px; width: 100%; }
+  .login-hero.has-hero .login-desc, .login-hero.has-hero .login-feats, .login-hero.has-hero #lExtra, .login-hero.has-hero .login-sub { display: none; }
+  .login-hero.has-hero .login-hero-inner { gap: 10px; }
+  .login-hero.has-hero .login-copy h1 { font-size: 22px; }
+  .login-copy h1 { font-size: 30px; }
+  .login-sub { font-size: 20px; }
+}
+@media (min-width: 901px) and (max-height: 700px) {
+  .login-hero { padding: 32px 40px; }
 }
