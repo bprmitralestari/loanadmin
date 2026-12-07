@@ -177,15 +177,16 @@
     $('#btnLogin').innerHTML = esc(c.tombol) + ' &rarr;';
     $('#lFoot').textContent = c.catatanKaki;
     const hero = $('#loginHero');
-    const posJudul = String(c.judulPosisi || 'atas-kiri');
-    hero.dataset.vpos = posJudul === 'tengah' ? 'tengah' : posJudul.split('-')[0];
-    hero.dataset.hpos = posJudul === 'tengah' ? 'tengah' : posJudul.split('-')[1];
     hero.classList.toggle('has-hero', !!r.hero);
     hero.style.backgroundImage = r.hero ? "url('" + r.hero + "')" : '';
-    const ukuran = c.heroUkuran === 'persen' ? (Number(c.heroPersen) || 100) + '%' : (c.heroUkuran || 'cover');
-    hero.style.backgroundSize = ukuran;
-    hero.style.backgroundPosition = c.heroPosisi || 'center';
+    hero.style.backgroundSize = 'auto ' + (Number(c.heroSkala) || 100) + '%';
+    hero.style.backgroundPosition = (c.heroX == null ? 50 : c.heroX) + '% ' + (c.heroY == null ? 50 : c.heroY) + '%';
     hero.style.backgroundRepeat = 'no-repeat';
+    const inner = hero.querySelector('.login-hero-inner');
+    inner.style.left = (c.judulX == null ? 6 : c.judulX) + '%';
+    inner.style.top = (c.judulY == null ? 14 : c.judulY) + '%';
+    $('#lJudul').style.color = c.judulWarna || '';
+    $('#lSub').style.color = c.subWarna || '';
   }
 
   function toggleSandi() {
@@ -342,7 +343,7 @@
     return '<div class="table-wrap"><table><thead><tr><th>No. Pengajuan</th><th>Debitur</th><th>Fasilitas</th><th class="r">Plafond</th><th>Tahap</th><th>Tahap sejak</th><th></th></tr></thead><tbody>' +
       items.map(function (r) {
         return '<tr><td><a href="#/pengajuan/' + encodeURIComponent(r.id) + '"><b>' + esc(r.id) + '</b></a></td>' +
-          '<td>' + esc(r.nama) + '<div class="muted">' + esc(r.ao) + '</div></td>' +
+          '<td>' + esc(r.nama) + (r.adminKurang ? ' <span class="pill pill-revisi">Dokumen kurang ' + r.adminKurang + '</span>' : '') + '<div class="muted">' + esc(r.ao) + '</div></td>' +
           '<td><span class="tag">' + esc(r.jenisKredit) + '</span></td>' +
           '<td class="r">' + rp(r.plafond) + '</td>' +
           '<td>' + pill(r.tahap) + (r.revisi ? ' <span class="pill pill-revisi">* Revisi</span>' : '') + '</td>' +
@@ -541,17 +542,17 @@
       if (st.tab === 'data') st.tab = 'direksi';
     }
     const tombol = [];
-    if (a.isiCekAO) tombol.push('<button class="btn" data-aksi="simpanCek">Simpan Checklist</button>', '<button class="btn primary" data-aksi="maju">Kirim ke Loan Admin</button>');
-    if (a.isiCekAdmin) tombol.push('<button class="btn" data-aksi="simpanCek">Simpan Pemeriksaan</button>', '<button class="btn danger" data-aksi="revisi">Kembalikan untuk Revisi</button>', '<button class="btn" data-aksi="ke_legal">Teruskan ke Legal</button>', '<button class="btn primary" data-aksi="maju">Teruskan ke Direksi</button>');
+    if (a.isiCekAO) tombol.push('<button class="btn" data-aksi="simpanCek">Simpan Checklist</button>', '<button class="btn primary" data-aksi="maju">Kirim ke Legal</button>');
+    if (a.isiCekAdmin) tombol.push('<button class="btn" data-aksi="simpanCek">Simpan Pemeriksaan</button>', '<button class="btn danger" data-aksi="revisi">Kembalikan untuk Revisi</button>', '<button class="btn primary" data-aksi="maju">Teruskan ke Direksi</button>');
     if (a.reviewLegal) {
       tombol.push('<button class="btn danger" data-aksi="revisi">Kembalikan ke Admin</button>');
       if (p.keputusanPengikatan && p.keputusanKlasifikasi) tombol.push('<button class="btn primary" data-aksi="maju">Kirim Persetujuan ke Direksi</button>');
     }
-    if (a.setujuiDireksi) tombol.push('<button class="btn danger" data-aksi="revisi">' + (p.dariLegal ? 'Kembalikan ke Legal' : 'Kembalikan ke Loan Admin') + '</button>', '<button class="btn primary" data-aksi="maju">Setujui & Siap Akad</button>');
+    if (a.setujuiDireksi) tombol.push('<button class="btn danger" data-aksi="revisi">Kembalikan ke Legal</button>', '<button class="btn primary" data-aksi="maju">Setujui & Siap Akad</button>');
+    if (a.setujuiAdmin) tombol.push('<button class="btn danger" data-aksi="admin_revisi">Kembalikan ke Loan Admin</button>', '<button class="btn primary" data-aksi="admin_setuju">Setujui Permohonan Loan Admin</button>');
     if (st.me.role === 'LEGAL') tombol.push('<button class="btn" data-aksi="pdf" data-bagian="LEGAL">Unduh PDF Hasil Legal</button>');
     else if (st.me.role === 'DIREKSI') tombol.push('<button class="btn" data-aksi="pdf" data-bagian="ADMIN">Unduh PDF Permohonan Loan Admin</button>', '<button class="btn" data-aksi="pdf" data-bagian="LEGAL">Unduh PDF Permohonan Legal</button>');
     else tombol.push('<button class="btn" data-aksi="pdf" data-bagian="ADMIN">Unduh PDF Resmi</button>');
-    tombol.push('<button class="btn" data-aksi="pdf">Unduh PDF Resmi</button>');
 
     $('#view').innerHTML =
       '<div class="page-head"><div><a href="' + kembaliUrl() + '" class="muted">← Kembali ke daftar</a>' +
@@ -647,7 +648,7 @@
   // Laporan untuk Direksi: dokumen wajib yang belum Ada, serta catatan legal yang perlu perbaikan.
   function laporanKelengkapan() {
     const d = st.det;
-    const kurang = d.items.filter(function (it) { return it.sifat === 'WAJIB' && it.cekAdmin !== 'ADA'; });
+    const kurang = [];
     const legalPerlu = [];
     const kumpul = function (jenis, kelas, list) {
       (list || []).forEach(function (it) {
@@ -661,7 +662,7 @@
     const keputusan = [['Pengikatan', d.pengajuan.keputusanPengikatan], ['Klasifikasi', d.pengajuan.keputusanKlasifikasi]]
       .filter(function (x) { return x[1] !== 'SESUAI'; });
     if (!kurang.length && !legalPerlu.length && !keputusan.length) {
-      return '<div class="note info" style="margin-bottom:12px">Seluruh dokumen wajib sudah lengkap dan tidak ada catatan dari Bagian Legal.</div>';
+      return '<div class="note info" style="margin-bottom:12px">Tidak ada catatan dari Bagian Legal.</div>';
     }
     let html = '<div class="note warn" style="margin-bottom:12px"><b>Laporan kelengkapan</b>';
     if (kurang.length) {
@@ -685,6 +686,19 @@
     return html + '</div>';
   }
 
+  // Laporan kekurangan dokumen dari Loan Admin (dikirim saat meminta persetujuan Direksi).
+  function laporanAdmin() {
+    const p = st.det.pengajuan;
+    if (!p.adminStatus) return '';
+    const daftar = p.adminKekurangan ? p.adminKekurangan.split('; ') : [];
+    const status = { MENUNGGU: 'menunggu keputusan', DISETUJUI: 'disetujui', REVISI: 'dikembalikan untuk revisi' }[p.adminStatus] || p.adminStatus;
+    return '<div class="note ' + (daftar.length ? 'warn' : 'info') + '" style="margin-bottom:12px"><b>Permohonan Loan Admin (' + esc(status) + ')</b>' +
+      (p.adminKirimAt ? ' · dikirim ' + esc(p.adminKirimAt) : '') +
+      '<p style="margin:8px 0 4px">' + (daftar.length ? 'Dokumen wajib yang belum diupload (' + daftar.length + ' berkas):' : 'Seluruh dokumen wajib sudah diupload.') + '</p>' +
+      (daftar.length ? '<ul class="berkas-list">' + daftar.map(function (x) { return '<li><span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
+      '</div>';
+  }
+
   function tabDireksi() {
     const p = st.det.pengajuan, j = (st.dj && st.dj.data) || {};
     const label = function (k) { return KEPUTUSAN[k] || '-'; };
@@ -693,7 +707,7 @@
       ['Jenis jaminan', JAMINAN_JENIS[j.jaminanJenis] || '-'], ['Nilai taksasi', j.jaminanNilai ? rp(j.jaminanNilai) : '-'],
       ['Keputusan legal pengikatan', label(p.keputusanPengikatan)], ['Keputusan legal klasifikasi', label(p.keputusanKlasifikasi)]
     ];
-    return laporanKelengkapan() + '<dl class="ringkas">' + ringkas.map(function (x) {
+    return laporanAdmin() + laporanKelengkapan() + '<dl class="ringkas">' + ringkas.map(function (x) {
       return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>';
     }).join('') + '</dl>' +
       (st.det.aksi.setujuiDireksi
@@ -863,6 +877,22 @@
       if (!r.success) return gagal(r);
       return unduhBase64(r.base64, 'application/pdf', r.namaBerkas);
     }
+    if (aksi === 'admin_setuju' || aksi === 'admin_revisi') {
+      let catatan = '';
+      if (aksi === 'admin_revisi') {
+        catatan = await tanyaTeks('Kembalikan ke Loan Admin', 'Tulis dokumen atau bagian yang harus dilengkapi Loan Admin');
+        if (!catatan) return;
+      } else {
+        const ok = await tanyaYa('Setujui permohonan Loan Admin', 'Permohonan kelengkapan dokumen dari Loan Admin akan ditandai disetujui dan tercatat di Log Aktivitas.');
+        if (!ok) return;
+      }
+      loading(true);
+      const r = await API.panggil('adminPutusan', { id: st.detId, aksi: aksi === 'admin_setuju' ? 'SETUJUI' : 'REVISI', catatan: catatan });
+      loading(false);
+      if (!r.success) return gagal(r);
+      toast(aksi === 'admin_setuju' ? 'Permohonan Loan Admin disetujui.' : 'Permohonan dikembalikan ke Loan Admin.', aksi === 'admin_setuju' ? 'ok' : 'warn');
+      return viewDetail(st.detId);
+    }
     if (aksi === 'revisi') {
       const catatan = await tanyaTeks('Kembalikan untuk revisi', 'Tulis alasan dan bagian yang perlu diperbaiki');
       if (!catatan) return;
@@ -873,13 +903,13 @@
       toast('Pengajuan dikembalikan untuk revisi.', 'warn');
       return viewDetail(st.detId);
     }
-    if (aksi === 'maju' || aksi === 'ke_legal') {
-      const ke = aksi === 'ke_legal';
+    if (aksi === 'maju') {
+      const ke = false;
       const judul = ke ? 'Teruskan ke Bagian Legal' : (st.me.role === 'LEGAL' ? 'Kirim persetujuan ke Direksi' : 'Teruskan pengajuan');
       const ok = await tanyaYa(judul, (ke ? 'Pengajuan akan masuk ke Review Legal untuk pengikatan dan klasifikasi. ' : '') + pesanKirimCek() + 'Tindakan ini dicatat di Log Aktivitas dan tidak dapat dibatalkan oleh Anda sendiri.');
       if (!ok) return;
       loading(true);
-      const r = await API.panggil('advance', { id: st.detId, aksi: ke ? 'KE_LEGAL' : 'MAJU' });
+      const r = await API.panggil('advance', { id: st.detId, aksi: 'MAJU' });
       loading(false);
       if (!r.success) return gagal(r);
       toast('Pengajuan diteruskan ke tahap ' + (TAHAP[r.tahap] || r.tahap) + '.');
@@ -1248,11 +1278,12 @@
   function ambilFormTampilan() {
     const c = st.tampilan.c;
     const f = function (id) { const el = $('#' + id); return el ? el.value : ''; };
-    c.judulPosisi = f('lfJudulPos') || 'atas-kiri'; c.sub = f('lfSub'); c.judul = f('lfJudul'); c.deskripsi = f('lfDesk');
+    const num = function (id, def) { const v = f(id); return v === '' || isNaN(Number(v)) ? def : Number(v); };
+    c.sub = f('lfSub'); c.judul = f('lfJudul'); c.deskripsi = f('lfDesk');
     c.sambutJudul = f('lfSambut'); c.sambutSub = f('lfSambutSub'); c.tombol = f('lfTombol'); c.catatanKaki = f('lfFoot');
-    c.heroUkuran = f('lfUkuran') || 'cover';
-    c.heroPersen = Number(f('lfPersen')) || 100;
-    c.heroPosisi = f('lfPosisi') || 'center';
+    c.heroSkala = num('lfSkala', 100); c.heroX = num('lfHeroX', 50); c.heroY = num('lfHeroY', 50);
+    c.judulX = num('lfJudulX', 6); c.judulY = num('lfJudulY', 14);
+    c.judulWarna = f('lfJudulWarna') || '#0B2E6F'; c.subWarna = f('lfSubWarna') || '#1F5BD1';
     ['tambahan', 'fitur'].forEach(function (k) {
       document.querySelectorAll('[data-list="' + k + '"] input[data-idx]').forEach(function (inp) {
         c[k][Number(inp.dataset.idx)] = inp.value;
@@ -1281,39 +1312,46 @@
 
   function gambarTampilan() {
     const t = st.tampilan, c = t.c;
+    const kotak = function (id, label, nilai, min, maks, tipe) {
+      return '<label class="field"><span>' + esc(label) + '</span><input id="' + id + '" type="' + (tipe || 'number') + '"' +
+        (tipe === 'color' ? '' : ' min="' + min + '" max="' + maks + '"') + ' value="' + esc(nilai) + '"></label>';
+    };
     $('#view').innerHTML =
-      '<div class="page-head"><div><h1>Tampilan Halaman Login</h1><p class="sub">Ubah gambar dan teks halaman masuk. Perubahan berlaku setelah disimpan. Gambar besar dikecilkan otomatis (PNG, JPG, atau WEBP). Ukuran dan posisi gambar latar diatur di bagian Teks.</p></div></div>' +
-      '<section class="card"><div class="card-h"><h2>Gambar</h2></div><div class="logo-slots">' +
-      slotGambar('hero', 'Gambar latar panel kiri (foto gedung)', t.hero) +
-      '</div></section>' +
-      '<form class="card" id="formTampilan" style="display:grid;gap:16px;margin-top:16px"><h2>Teks</h2><div class="grid-form">' +
+      '<div class="page-head"><div><h1>Tampilan Halaman Login</h1><p class="sub">Ubah gambar dan teks halaman masuk. Perubahan berlaku setelah disimpan. Gambar besar dikecilkan otomatis (PNG, JPG, atau WEBP).</p></div></div>' +
+      '<section class="card"><div class="card-h"><h2>Gambar latar</h2></div><div class="logo-slots">' +
+      slotGambar('hero', 'Gambar latar panel kiri (foto gedung)', t.hero) + '</div></section>' +
+      '<form class="card" id="formTampilan" style="display:grid;gap:16px;margin-top:16px">' +
+      '<h2>Gambar latar: ukuran dan posisi (angka)</h2><div class="grid-form">' +
+      kotak('lfSkala', 'Ukuran gambar (% dari tinggi layar, 50 sampai 300)', c.heroSkala || 100, 50, 300) +
+      kotak('lfHeroX', 'Posisi gambar dari kiri (X, %, 0 sampai 100)', c.heroX == null ? 50 : c.heroX, 0, 100) +
+      kotak('lfHeroY', 'Posisi gambar dari atas (Y, %, 0 sampai 100)', c.heroY == null ? 50 : c.heroY, 0, 100) +
+      '</div>' +
+      '<h2>Posisi dan warna judul</h2><div class="grid-form">' +
+      kotak('lfJudulX', 'Posisi kartu judul dari kiri (X, %, 0 sampai 100)', c.judulX == null ? 6 : c.judulX, 0, 100) +
+      kotak('lfJudulY', 'Posisi kartu judul dari atas (Y, %, 0 sampai 100)', c.judulY == null ? 14 : c.judulY, 0, 100) +
+      kotak('lfJudulWarna', 'Warna teks judul utama', c.judulWarna || '#0B2E6F', 0, 0, 'color') +
+      kotak('lfSubWarna', 'Warna teks sub judul', c.subWarna || '#1F5BD1', 0, 0, 'color') +
+      '</div>' +
+      '<div class="field"><span>Pratinjau panel kiri (perkiraan, berubah saat diisi)</span>' +
+      '<div class="pratinjau-login" id="pvLogin"><div class="pv-gambar" id="pvGambar"></div>' +
+      '<div class="pv-kartu" id="pvKartu"><b id="pvJudul"></b><small id="pvSub"></small></div></div></div>' +
+      '<h2>Teks</h2><div class="grid-form">' +
       fieldTeks('lfSub', 'Sub judul (contoh: Kredit Skoring)', c.sub, 60) +
       '<label class="field full"><span>Judul utama (Enter untuk baris baru)</span><textarea id="lfJudul" maxlength="160">' + esc(c.judul) + '</textarea></label>' +
-      '<label class="field"><span>Posisi judul di panel kiri</span><select id="lfJudulPos">' +
-        [['atas-kiri', 'Kiri atas'], ['atas-tengah', 'Atas tengah'], ['atas-kanan', 'Kanan atas'], ['tengah-kiri', 'Tengah kiri'], ['tengah', 'Tengah'], ['tengah-kanan', 'Tengah kanan'], ['bawah-kiri', 'Kiri bawah'], ['bawah-tengah', 'Bawah tengah'], ['bawah-kanan', 'Kanan bawah']]
-          .map(function (o) { return '<option value="' + o[0] + '"' + ((c.judulPosisi || 'atas-kiri') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
-      '</select></label>' +
       '<label class="field full"><span>Deskripsi</span><textarea id="lfDesk" maxlength="400">' + esc(c.deskripsi) + '</textarea></label>' +
       fieldTeks('lfSambut', 'Judul kartu login', c.sambutJudul, 60) +
       fieldTeks('lfSambutSub', 'Teks kartu login', c.sambutSub, 160) +
       fieldTeks('lfTombol', 'Label tombol masuk', c.tombol, 30) +
       fieldTeks('lfFoot', 'Catatan kaki', c.catatanKaki, 200) +
-      '<label class="field"><span>Ukuran gambar latar</span><select id="lfUkuran">' +
-        [['cover', 'Penuh menutupi panel (cover)'], ['contain', 'Pas dalam panel (contain)'], ['auto', 'Ukuran asli gambar'], ['persen', 'Persentase lebar (isi di bawah)']]
-          .map(function (o) { return '<option value="' + o[0] + '"' + (c.heroUkuran === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
-      '</select></label>' +
-      '<label class="field"><span>Lebar gambar (%), 10 sampai 300, dipakai bila Persentase dipilih</span><input id="lfPersen" type="number" min="10" max="300" value="' + esc(c.heroPersen || 100) + '"></label>' +
-      '<label class="field"><span>Posisi gambar</span><select id="lfPosisi">' +
-        [['center', 'Tengah'], ['top', 'Atas'], ['bottom', 'Bawah'], ['left', 'Kiri'], ['right', 'Kanan']]
-          .map(function (o) { return '<option value="' + o[0] + '"' + (c.heroPosisi === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
-      '</select></label>' +
       '</div>' +
       '<div class="field"><span>Paragraf tambahan (opsional)</span><div class="list-edit" data-list="tambahan">' + daftarEdit('tambahan', c.tambahan, 300, MAKS_TAMBAHAN) + '</div></div>' +
       '<div class="field"><span>Keunggulan (ikon mengikuti urutan: perisai, petir, grafik)</span><div class="list-edit" data-list="fitur">' + daftarEdit('fitur', c.fitur, 60, MAKS_FITUR) + '</div></div>' +
-      '<div class="actions" style="justify-content:flex-end"><button class="btn primary" type="submit">Simpan teks login</button></div></form>';
+      '<div class="actions" style="justify-content:flex-end"><button class="btn primary" type="submit">Simpan pengaturan login</button></div></form>';
 
     const form = $('#formTampilan');
     form.onsubmit = simpanTampilan;
+    form.addEventListener('input', updatePratinjauLogin);
+    updatePratinjauLogin();
     form.onclick = function (e) {
       const h = e.target.closest('[data-hapus-item]'), tb = e.target.closest('[data-tambah-item]');
       if (h) {
@@ -1339,6 +1377,23 @@
         viewTampilan();
       };
     });
+  }
+
+  // Pratinjau panel kiri: mengikuti isian form secara langsung (tanpa menyimpan).
+  function updatePratinjauLogin() {
+    const v = function (id) { const el = $('#' + id); return el ? el.value : ''; };
+    if (!$('#pvLogin')) return;
+    const g = $('#pvGambar');
+    g.style.backgroundImage = st.tampilan.hero ? "url('" + st.tampilan.hero + "')" : '';
+    g.style.backgroundSize = 'auto ' + (Number(v('lfSkala')) || 100) + '%';
+    g.style.backgroundPosition = (Number(v('lfHeroX')) || 0) + '% ' + (Number(v('lfHeroY')) || 0) + '%';
+    const k = $('#pvKartu');
+    k.style.left = (Number(v('lfJudulX')) || 0) + '%';
+    k.style.top = (Number(v('lfJudulY')) || 0) + '%';
+    $('#pvJudul').style.color = v('lfJudulWarna');
+    $('#pvSub').style.color = v('lfSubWarna');
+    $('#pvJudul').textContent = v('lfJudul').replace(/\n/g, ' ');
+    $('#pvSub').textContent = v('lfSub');
   }
 
   async function unggahGambarLogin(kunci, file) {

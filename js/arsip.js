@@ -196,6 +196,11 @@
     const r = await API.panggil('arsipDetail', { id: id });
     if (!r.success) { $('#view').innerHTML = E.kosong(r.message); return; }
     S.data = r;
+    if (S.notifId !== id) {
+      S.notifId = id;
+      const n = kekuranganWajib().length;
+      if (n) E.toast('Dokumen wajib belum lengkap: ' + n + ' berkas.', 'warn');
+    }
     if (!r.jaminan.some(function (j) { return j.id === S.jaminanAktif; })) {
       S.jaminanAktif = r.jaminan[0] ? r.jaminan[0].id : '';
     }
@@ -216,6 +221,7 @@
       '<div class="actions">' + (ubah ? '<button class="btn" id="btnUbahDebitur">Ubah data debitur</button>' : '') + aksiMintaDireksi() + '</div></div>' +
       (ubah ? '' : '<div class="mode-baca">Mode pemeriksaan: dokumen dan data dapat dilihat, tidak dapat diubah.</div>') +
       '<div class="note info" style="margin:12px 0">Pengajuan AO: ' + tautan + '</div>' +
+      bannerKurang() +
       '<div class="split arsip-split">' +
       '<section class="card viewer-col"><div class="card-h"><h2>Pratinjau dokumen</h2>' +
       '<span class="tag">' + d.dokumen.length + ' berkas</span></div><div class="preview" id="pvBox"></div></section>' +
@@ -223,13 +229,33 @@
     renderPratinjau();
   }
 
-  // Setelah dokumen selesai diinput, Loan Admin meneruskan pengajuan AO ke Direksi.
+  // Dokumen wajib yang belum diupload, dan catatan revisi dari Direksi bila ada.
+  function kekuranganWajib() {
+    const d = S.data;
+    return d.slot.filter(function (s) {
+      return s.sifat === 'WAJIB' && !d.dokumen.some(function (x) { return x.slot === s.kode; });
+    });
+  }
+
+  function bannerKurang() {
+    const k = kekuranganWajib(), p = S.data.pengajuan;
+    let html = '';
+    if (p && p.adminStatus === 'REVISI') {
+      html += '<div class="note warn" style="margin-bottom:12px"><b>Dikembalikan oleh Direksi:</b> ' + esc(p.adminCatatan) + '</div>';
+    }
+    if (!k.length) return html + '<div class="note info" style="margin-bottom:12px">Seluruh dokumen wajib sudah diupload.</div>';
+    return html + '<div class="note warn" style="margin-bottom:12px"><b>Dokumen wajib belum lengkap (' + k.length + ' berkas)</b>' +
+      '<ul class="berkas-list" style="margin-top:6px">' + k.map(function (s) { return '<li><span>' + esc(s.nama) + '</span></li>'; }).join('') + '</ul></div>';
+  }
+
+  // Loan Admin meminta persetujuan Direksi beserta laporan kekurangan dokumen.
   function aksiMintaDireksi() {
     if (!isAdmin()) return '';
     const p = S.data.pengajuan;
     if (!p) return '<span class="muted">Tautkan ke pengajuan AO untuk meminta persetujuan Direksi.</span>';
-    if (p.tahap !== 'ADMIN') return '<span class="muted">Pengajuan AO tidak lagi di tahap Pemeriksaan Admin.</span>';
-    return '<button class="btn primary" id="btnMintaDireksi">Minta Persetujuan Direksi</button>';
+    if (p.adminStatus === 'MENUNGGU') return '<span class="pill pill-admin">Menunggu keputusan Direksi</span>';
+    if (p.adminStatus === 'DISETUJUI') return '<span class="pill pill-siap">Disetujui Direksi</span>';
+    return '<button class="btn primary" id="btnMintaDireksi">' + (p.adminStatus === 'REVISI' ? 'Kirim Ulang ke Direksi' : 'Kirim Permohonan ke Direksi') + '</button>';
   }
 
   function renderKanan() { $('#kanan').innerHTML = bagianKanan(); }
@@ -497,19 +523,18 @@
   }
 
   async function mintaDireksi() {
-    const wajib = S.data.slot.filter(function (s) { return s.sifat === 'WAJIB'; });
-    const kurang = wajib.filter(function (s) { return !S.data.dokumen.some(function (x) { return x.slot === s.kode; }); }).length;
-    const pesan = (kurang
-      ? kurang + ' dokumen wajib belum diupload. Dokumen tersebut akan tampil di laporan kelengkapan untuk Direksi. '
+    const k = kekuranganWajib();
+    const pesan = (k.length
+      ? k.length + ' dokumen wajib belum diupload: ' + k.map(function (s) { return s.nama; }).join(', ') + '. Laporan ini akan tampil di menu Daftar Persetujuan Direksi. '
       : 'Seluruh dokumen wajib sudah diupload. ') +
-      'Pengajuan akan diteruskan ke Direksi dan tercatat di Log Aktivitas.';
-    const ok = await E.tanyaYa('Minta persetujuan Direksi', pesan);
+      'Permohonan dikirim ke Direksi dan tercatat di Log Aktivitas.';
+    const ok = await E.tanyaYa('Kirim permohonan ke Direksi', pesan);
     if (!ok) return;
     E.loading(true);
     const r = await API.panggil('arsipMintaDireksi', { id: S.arsipId });
     E.loading(false);
     if (!r.success) return E.gagal(r);
-    E.toast('Pengajuan diteruskan ke Direksi.');
+    E.toast('Permohonan dikirim ke Direksi.');
     viewDetail(S.arsipId);
   }
 
