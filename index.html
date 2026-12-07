@@ -8,34 +8,66 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=1.0.0">
+<link rel="stylesheet" href="css/style.css?v=1.1.0">
+<link rel="stylesheet" href="css/login.css?v=1.1.0">
+<link rel="stylesheet" href="css/arsip.css?v=1.1.0">
 </head>
 <body>
-<section id="login" class="login hidden" aria-labelledby="judulLogin">
-  <div class="login-card">
-    <img class="login-logo" src="assets/logo_mitra.png" alt="Logo Bank Mitra">
-    <h1 id="judulLogin">eLoanAdmin</h1>
-    <p class="eyebrow">Aplikasi Manajemen Administrasi Kredit</p>
-    <form id="formLogin" class="login-form" autocomplete="on">
-      <label class="field"><span>Nama pengguna</span><input id="loginNama" name="username" autocomplete="username" autocapitalize="off" required></label>
-      <label class="field"><span>Sandi</span><input id="loginSandi" name="password" type="password" autocomplete="current-password" required></label>
-      <button class="btn primary login-btn" id="btnLogin" type="submit">Masuk</button>
-    </form>
-    <p id="loginMsg" class="login-msg" role="alert"></p>
-    <p class="foot">Akses terbatas untuk pegawai berwenang. Seluruh aktivitas tercatat di Log Aktivitas.</p>
+<section id="login" class="login hidden" aria-labelledby="lJudul">
+  <div class="login-hero" id="loginHero">
+    <div class="login-hero-inner">
+      <div class="login-brand"><img id="loginLogo" src="assets/logo_mitra.png" alt="Logo"><span id="lBrand">BPR Mitra Lestari</span></div>
+      <div class="login-copy">
+        <h1 id="lJudul">Kelola Data,<br>Raih Produktivitas Maksimal</h1>
+        <p class="login-sub" id="lSub">Kredit Skoring</p>
+        <p class="login-desc" id="lDesc">Solusi terintegrasi untuk membuat kredit skoring dengan lebih mudah, cepat dan efisien.</p>
+        <div id="lExtra"></div>
+        <ul class="login-feats" id="lFitur"></ul>
+      </div>
+    </div>
+  </div>
+  <div class="login-panel">
+    <div class="login-card">
+      <h2 id="lSambut">Selamat Datang!</h2>
+      <p class="login-sambut" id="lSambutSub">Silakan masuk ke akun Anda untuk melanjutkan.</p>
+      <form id="formLogin" class="login-form" autocomplete="on">
+        <label class="login-field"><span class="sr">Nama pengguna</span>
+          <div class="input-ico">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+            <input id="loginNama" name="username" placeholder="Username / Email" autocomplete="username" autocapitalize="off" required>
+          </div>
+        </label>
+        <label class="login-field"><span class="sr">Sandi</span>
+          <div class="input-ico">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+            <input id="loginSandi" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+            <button type="button" class="eye" id="btnToggleSandi" aria-pressed="false" aria-label="Tampilkan sandi"></button>
+          </div>
+        </label>
+        <div class="login-opsi">
+          <label class="ingat"><input type="checkbox" id="loginIngat"> Ingat Saya</label>
+          <button type="button" class="linklike" id="btnLupa">Lupa Password?</button>
+        </div>
+        <button class="btn primary login-btn" id="btnLogin" type="submit">Masuk &rarr;</button>
+      </form>
+      <p id="loginMsg" class="login-msg" role="alert"></p>
+    </div>
+    <p class="login-foot" id="lFoot">Akses terbatas untuk pegawai berwenang. Seluruh aktivitas tercatat di Log Aktivitas.</p>
   </div>
 </section>
 
 <div id="app" class="app hidden">
   <aside class="sidebar" id="sidebar">
     <div class="brand"><img src="assets/logo_mitra.png" alt=""><div><b>Bank Mitra</b><small>eLoanAdmin</small></div></div>
-    <div class="branch">Kantor Pusat Jambi</div>
+    <div class="branch" id="branchBox"></div>
     <nav class="nav" aria-label="Menu utama">
       <a href="#/beranda" data-route="beranda">Beranda</a>
-      <a href="#/pengajuan" data-route="pengajuan">Daftar Pengajuan <span class="badge" id="navBadge" hidden></span></a>
+      <a href="#/pengajuan" data-route="pengajuan">Daftar Pengajuan</a>
       <a href="#/pengajuan/baru" data-route="baru" data-role="AO">Pengajuan Baru</a>
-      <a href="#/laporan" data-route="laporan" data-role="LOAN_ADMIN,DIREKSI,ADMINISTRATOR">Laporan &amp; Audit Log</a>
-      <a href="#/master" data-route="master" data-role="LOAN_ADMIN">Pengaturan Master</a>
+      <a href="#/arsip" data-route="arsip" data-role="LOAN_ADMIN,LEGAL,DIREKSI">Arsip Debitur &amp; Dokumen</a>
+      <a href="#/laporan" data-route="laporan" data-role="ADMINISTRATOR">Laporan &amp; Audit Log</a>
+      <a href="#/master" data-route="master" data-role="ADMINISTRATOR">Pengaturan Master</a>
+      <a href="#/tampilan" data-route="tampilan" data-role="ADMINISTRATOR">Tampilan Halaman Login</a>
       <a href="#/pengguna" data-route="pengguna" data-role="ADMINISTRATOR">Pengguna &amp; Akses</a>
     </nav>
     <div class="side-foot">
@@ -67,5 +99,6 @@
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/app.js"></script>
+<script src="js/arsip.js"></script>
 </body>
 </html>
