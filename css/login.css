@@ -2,9 +2,15 @@
 .hidden { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.login { position: fixed; inset: 0; display: grid; grid-template-columns: 1.1fr 1fr; background: #F3F6FC; z-index: 50; overflow: auto; }
-.login-hero { position: relative; padding: 48px 56px; background: linear-gradient(135deg, #EAF2FF 0%, #D6E5FF 100%); background-size: cover; background-position: center right; overflow: hidden; }
-.login-hero.has-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.97) 0%, rgba(255,255,255,.86) 42%, rgba(255,255,255,.05) 100%); }
+.login { position: fixed; inset: 0; display: grid; grid-template-columns: 3fr 2fr; padding: 0; place-items: stretch; min-height: 0; background: #F3F6FC; z-index: 50; overflow: auto; }
+.login-hero { position: relative; min-height: 100vh; display: flex; align-items: center; padding: 48px 56px; background: linear-gradient(135deg, #EAF2FF 0%, #D6E5FF 100%); background-size: cover; background-position: center; overflow: hidden; }
+.login-hero.has-hero { background-color: #0B2E6F; }
+.login-hero.has-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,33,86,.9) 0%, rgba(11,46,111,.62) 55%, rgba(11,46,111,.28) 100%); }
+.login-hero.has-hero .login-brand, .login-hero.has-hero .login-copy h1 { color: #fff; }
+.login-hero.has-hero .login-sub { color: #9CC2FF; }
+.login-hero.has-hero .login-desc, .login-hero.has-hero .login-copy p { color: #E3ECFA; }
+.login-hero.has-hero .login-feats li { color: #fff; }
+.login-hero.has-hero .login-feats .ico { background: rgba(255,255,255,.16); color: #fff; box-shadow: none; }
 .login-hero-inner { position: relative; max-width: 520px; display: flex; flex-direction: column; gap: 28px; }
 .login-brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; color: #0B2E6F; }
 .login-brand img { width: 44px; height: 44px; object-fit: contain; }
@@ -55,7 +61,9 @@
 
 @media (max-width: 900px) {
   .login { grid-template-columns: 1fr; }
-  .login-hero { padding: 28px 22px; }
-  .login-copy h1 { font-size: 30px; }
-  .login-sub { font-size: 20px; }
+  .login-hero { min-height: 0; height: 34vh; padding: 22px; }
+  .login-hero.has-hero .login-desc, .login-hero.has-hero #lExtra, .login-hero.has-hero .login-feats { display: none; }
+  .login-hero-inner { gap: 10px; }
+  .login-copy h1 { font-size: 26px; }
+  .login-sub { font-size: 18px; }
 }

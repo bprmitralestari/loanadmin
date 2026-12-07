@@ -30,3 +30,9 @@
   .arsip-split { grid-template-columns: 1fr; }
   .viewer-col { position: static; }
 }
+
+/* Catatan lebih lega (revisi, checklist) */
+.catatan-box { min-width: 240px; width: 100%; min-height: 64px; }
+.catatan-besar { min-height: 160px; }
+.klas-seg { flex-wrap: wrap; }
+.klas-seg button { white-space: normal; text-align: left; line-height: 1.35; }
