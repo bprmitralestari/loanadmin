@@ -7,7 +7,7 @@
   'use strict';
   const TOKEN_KEY = 'elaon.token';
   const SWR_PREFIX = 'elaon.swr.';
-  const BACA = /^(config|me|loginContent|listPengguna|dashboard|listPengajuan|getPengajuan|fileDokumen|getMaster|dataJaminan|laporan|activityLog|exportCsv|pdfPengajuan|batch|arsipDaftar|arsipDetail|arsipCocok|listPersetujuan)$/;
+  const BACA = /^(config|me|loginContent|listPengguna|dashboard|listPengajuan|getPengajuan|fileDokumen|getMaster|dataJaminan|laporan|activityLog|exportCsv|pdfPengajuan|batch|arsipDaftar|arsipDetail|arsipCocok)$/;
   const inflight = {};
   const perf = [];
   let epochTulis = 0;
