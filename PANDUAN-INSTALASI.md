@@ -50,7 +50,14 @@ git push -u origin main
 
 - **Frontend**: ubah file, lalu `git add .` → `git commit -m "keterangan"` → `git push`. Situs diperbarui dalam 1–2 menit. Tekan Ctrl+Shift+R bila tampilan belum berubah.
 - **Backend**: tempel kode baru, Simpan, lalu Deploy → **Kelola deployment** → ikon pensil → **Versi: Versi baru** → Deploy. Alamat `/exec` tetap sama.
-- **Pembaruan ke 1.1.3 (sekali saja)**: di editor Apps Script, pilih fungsi **migrasiKolom**, lalu ▷ Jalankan. Fungsi ini menambah sheet dan kolom arsip yang belum ada, serta menyelaraskan nama checklist klasifikasi A sampai E. Aman diulang.
+
+## E. Pembaruan ke versi 1.2.0
+
+1. Backend: tempel ulang seluruh berkas `.gs` dan `appsscript.json`, lalu Deploy → **Kelola deployment** → ikon pensil → **Versi: Versi baru** → Deploy. Alamat `/exec` tetap sama.
+2. Jalankan **migrasiKlasifikasi** sekali dari editor Apps Script. Fungsi ini mengganti checklist klasifikasi nasabah (A sampai E) ke versi baru. Aman diulang.
+3. Frontend: salin isi folder baru ke repository, lalu `git add .` → `git commit` → `git push`. Tekan Ctrl+Shift+R di browser bila tampilan belum berubah.
+
+Sheet arsip (ArsipDebitur, DataJaminan, DokumenScan) kini dibuat otomatis bila belum ada. Tidak perlu menjalankan fungsi migrasi arsip secara manual.
 
 ## Masalah umum
 
