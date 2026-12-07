@@ -1,0 +1,61 @@
+/* login.css — halaman masuk, editor tampilan login, dan elemen tambahan. */
+.hidden { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.login { position: fixed; inset: 0; display: grid; grid-template-columns: 1.1fr 1fr; background: #F3F6FC; z-index: 50; overflow: auto; }
+.login-hero { position: relative; padding: 48px 56px; background: linear-gradient(135deg, #EAF2FF 0%, #D6E5FF 100%); background-size: cover; background-position: center right; overflow: hidden; }
+.login-hero.has-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.97) 0%, rgba(255,255,255,.86) 42%, rgba(255,255,255,.05) 100%); }
+.login-hero-inner { position: relative; max-width: 520px; display: flex; flex-direction: column; gap: 28px; }
+.login-brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; color: #0B2E6F; }
+.login-brand img { width: 44px; height: 44px; object-fit: contain; }
+.login-copy h1 { font-size: 44px; line-height: 1.12; color: #0B2E6F; margin: 0 0 14px; }
+.login-sub { font-size: 24px; color: #1F5BD1; font-weight: 600; margin: 0 0 14px; }
+.login-desc { color: #4B5B78; font-size: 16px; line-height: 1.6; max-width: 420px; margin: 0 0 10px; }
+.login-copy p { color: #4B5B78; font-size: 15px; line-height: 1.6; max-width: 420px; }
+.login-feats { list-style: none; padding: 0; margin: 22px 0 0; display: flex; gap: 22px; flex-wrap: wrap; }
+.login-feats li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #2B3A55; font-weight: 500; }
+.login-feats .ico { width: 30px; height: 30px; border-radius: 8px; background: #fff; display: grid; place-items: center; color: #1F5BD1; box-shadow: 0 2px 6px rgba(15,40,90,.1); }
+.login-feats svg, .login-field svg, .eye svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.login-feats svg { width: 16px; height: 16px; }
+
+.login-panel { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px 24px; gap: 18px; }
+.login-card { width: 100%; max-width: 440px; background: #fff; border-radius: 18px; padding: 40px 36px; box-shadow: 0 20px 50px rgba(15,40,90,.12); }
+.login-card h2 { font-size: 30px; color: #0B2E6F; margin: 0 0 8px; }
+.login-sambut { color: #6B7A93; margin: 0 0 26px; }
+.login-form { display: grid; gap: 16px; }
+.login-field { display: block; }
+.input-ico { position: relative; display: flex; align-items: center; }
+.input-ico > svg { position: absolute; left: 14px; width: 18px; height: 18px; color: #7A8BA8; pointer-events: none; }
+.input-ico input { width: 100%; padding: 14px 46px 14px 44px; border: 1px solid #DDE4F0; border-radius: 12px; font-size: 15px; background: #fff; }
+.input-ico input:focus { outline: none; border-color: #1F5BD1; box-shadow: 0 0 0 3px rgba(31,91,209,.15); }
+.eye { position: absolute; right: 8px; background: none; border: 0; padding: 6px; cursor: pointer; color: #7A8BA8; min-height: 0; display: grid; place-items: center; }
+.eye svg { width: 18px; height: 18px; }
+.eye.on { color: #1F5BD1; }
+.login-opsi { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.ingat { display: flex; gap: 8px; align-items: center; color: #2B3A55; }
+.ingat input { width: 16px; height: 16px; }
+.linklike { background: none; border: 0; color: #1F5BD1; cursor: pointer; font-size: 14px; padding: 0; }
+.login-btn { width: 100%; padding: 15px; border-radius: 12px; font-size: 16px; background: #0B2E6F; }
+.login-msg { color: #B42318; font-size: 14px; min-height: 20px; margin: 12px 0 0; }
+.login-foot { color: #6B7A93; font-size: 12px; text-align: center; max-width: 440px; margin: 0; }
+
+/* Editor tampilan login (Administrator Sistem) */
+.logo-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.slot { border: 1px dashed #C9D6EE; border-radius: 12px; padding: 12px; display: grid; gap: 10px; background: #F8FAFF; }
+.slot img { max-height: 120px; object-fit: contain; background: #fff; border-radius: 8px; }
+.list-edit { display: grid; gap: 8px; }
+.list-edit .row { display: flex; gap: 8px; align-items: center; }
+.list-edit .row input { flex: 1; }
+
+/* Ringkasan data */
+.ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; }
+.ringkas div { background: #F8FAFF; border: 1px solid #E3EAF7; border-radius: 12px; padding: 12px; }
+.ringkas dt { font-size: 12px; color: #6B7A93; }
+.ringkas dd { margin: 4px 0 0; font-weight: 600; }
+
+@media (max-width: 900px) {
+  .login { grid-template-columns: 1fr; }
+  .login-hero { padding: 28px 22px; }
+  .login-copy h1 { font-size: 30px; }
+  .login-sub { font-size: 20px; }
+}
