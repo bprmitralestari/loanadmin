@@ -93,7 +93,7 @@
           : '<span class="muted">Belum tertaut</span>';
         const pct = a.wajibTotal ? Math.round(a.wajibTerisi / a.wajibTotal * 100) : 0;
         return '<tr><td class="num">' + esc(a.id) + '</td>' +
-          '<td class="item-cell">' + esc(a.nama) + '<small>' + (a.jenis === 'BADAN_USAHA' ? 'Badan Usaha' : 'Perorangan') + '</small></td>' +
+          '<td class="item-cell">' + esc(a.nama) + '<small>' + (a.jenis === 'BADAN_USAHA' ? 'Badan Usaha' : 'Perorangan') + ' · ' + statusTeks(a.statusPersetujuan) + '</small></td>' +
           '<td class="num">' + esc(a.rekening || '-') + '</td><td>' + tautan + '</td>' +
           '<td class="num">' + a.jumlahDokumen + '</td>' +
           '<td><b class="num">' + a.wajibTerisi + ' / ' + a.wajibTotal + '</b>' +
@@ -202,20 +202,39 @@
     render();
   }
 
+  function statusTeks(s) {
+    return { MENUNGGU: 'Menunggu Direksi', DISETUJUI: 'Disetujui Direksi', DIKEMBALIKAN: 'Revisi dari Direksi' }[s || ''] || 'Belum diajukan';
+  }
+
+  function bannerStatus(a) {
+    const s = a.statusPersetujuan;
+    if (s === 'MENUNGGU') return '<div class="note warn">Menunggu persetujuan Direksi (diajukan oleh ' + esc(a.diajukanOleh) + ', ' + esc(a.diajukanAt) + '). Arsip dikunci sementara.</div>';
+    if (s === 'DISETUJUI') return '<div class="note info">Disetujui Direksi oleh ' + esc(a.diputuskanOleh) + ' pada ' + esc(a.diputuskanAt) + '. Arsip terkunci.</div>';
+    if (s === 'DIKEMBALIKAN') return '<div class="note warn"><b>Dikembalikan Direksi untuk revisi.</b> ' + esc(a.catatanPersetujuan) + '<br>Perbaiki dokumen atau data, lalu ajukan kembali.</div>';
+    return isAdmin()
+      ? '<div class="note info">Setelah dokumen selesai diinput, ajukan arsip ini ke Direksi.</div>'
+      : '<div class="note info">Arsip belum diajukan ke Direksi.</div>';
+  }
+
   function render() {
     const d = S.data, a = d.arsip, ubah = bisaUbah();
     const tautan = d.pengajuan
       ? '<a href="#/pengajuan/' + enc(d.pengajuan.id) + '">' + esc(d.pengajuan.id) + '</a> · ' + esc(d.pengajuan.nama) +
         ' <span class="tag">' + esc(d.pengajuan.tahap) + '</span>'
       : '<span class="muted">Belum tertaut ke pengajuan AO</span>';
+    const aksi = (ubah ? '<button class="btn" id="btnUbahDebitur">Ubah data debitur</button>' : '') +
+      (d.bisaAjukan ? '<button class="btn primary" id="btnAjukanDireksi">Ajukan ke Direksi</button>' : '') +
+      (d.bisaPutuskan ? '<button class="btn danger" id="btnRevisiArsip">Kembalikan untuk revisi</button>' +
+        '<button class="btn primary" id="btnSetujuiArsip">Setujui</button>' : '');
     $('#view').innerHTML =
       '<div class="page-head"><div><a href="#/arsip" class="muted">← Arsip debitur</a>' +
       '<h1 style="margin-top:6px">' + esc(a.nama) + '</h1>' +
       '<p class="sub">' + esc(a.id) + ' · ' + (a.jenis === 'BADAN_USAHA' ? 'Badan Usaha' : 'Perorangan') +
       ' · Rek. ' + esc(a.rekening || '-') + '</p></div>' +
-      '<div class="actions">' + (ubah ? '<button class="btn" id="btnUbahDebitur">Ubah data debitur</button>' : '') + '</div></div>' +
-      (ubah ? '' : '<div class="mode-baca">Mode pemeriksaan: dokumen dan data dapat dilihat, tidak dapat diubah.</div>') +
+      '<div class="actions">' + aksi + '</div></div>' +
+      (!ubah && !isAdmin() ? '<div class="mode-baca">Mode pemeriksaan: dokumen dan data dapat dilihat, tidak dapat diubah.</div>' : '') +
       '<div class="note info" style="margin:12px 0">Pengajuan AO: ' + tautan + '</div>' +
+      '<div style="margin-bottom:12px">' + bannerStatus(a) + '</div>' +
       '<div class="split arsip-split">' +
       '<section class="card viewer-col"><div class="card-h"><h2>Pratinjau dokumen</h2>' +
       '<span class="tag">' + d.dokumen.length + ' berkas</span></div><div class="preview" id="pvBox"></div></section>' +
@@ -487,7 +506,50 @@
     viewDetail(S.arsipId);
   }
 
-  // ---------- Event delegation (dipasang sekali) ----------
+  // ---------- Persetujuan Direksi ----------
+  async function ajukanDireksi() {
+    const kurang = S.data.slot.filter(function (s) {
+      return s.sifat === 'WAJIB' && !S.data.dokumen.some(function (x) { return x.slot === s.kode; });
+    }).length;
+    const pesan = (kurang ? kurang + ' item dokumen wajib belum diunggah. ' : 'Seluruh dokumen wajib sudah diunggah. ') +
+      'Setelah diajukan, arsip dikunci sampai Direksi menyetujui atau mengembalikannya.';
+    const ok = await E.tanyaYa('Ajukan ke Direksi', pesan);
+    if (!ok) return;
+    E.loading(true);
+    const r = await API.panggil('arsipAjukan', { id: S.arsipId });
+    E.loading(false);
+    if (!r.success) return E.gagal(r);
+    E.toast('Arsip diajukan ke Direksi.');
+    viewDetail(S.arsipId);
+  }
+
+  async function putuskanArsip(keputusan) {
+    let catatan = '';
+    if (keputusan === 'REVISI') {
+      const h = await E.modal('Kembalikan untuk revisi',
+        '<label class="field"><span>Catatan perbaikan untuk Loan Admin (wajib)</span>' +
+        '<textarea id="pCatatan" maxlength="500" class="catatan-besar"></textarea></label>', [
+          { label: 'Batal', cls: 'ghost', nilai: function () { return null; } },
+          { label: 'Kembalikan', cls: 'danger', nilai: function () {
+            const t = $('#pCatatan').value.trim();
+            if (!t) { E.toast('Catatan wajib diisi.', 'error'); return undefined; }
+            return t;
+          } }
+        ]);
+      if (!h) return;
+      catatan = h;
+    } else {
+      const ok = await E.tanyaYa('Setujui arsip', 'Setujui arsip debitur ini? Setelah disetujui, arsip terkunci dan tidak dapat diubah.');
+      if (!ok) return;
+    }
+    E.loading(true);
+    const r = await API.panggil('arsipPutuskan', { id: S.arsipId, keputusan: keputusan, catatan: catatan });
+    E.loading(false);
+    if (!r.success) return E.gagal(r);
+    E.toast(keputusan === 'SETUJUI' ? 'Arsip disetujui.' : 'Arsip dikembalikan untuk revisi.', keputusan === 'SETUJUI' ? 'ok' : 'warn');
+    viewDetail(S.arsipId);
+  }
+
   document.addEventListener('click', function (e) {
     const t = e.target;
     if (!t.closest) return;
@@ -503,6 +565,9 @@
     if (t.closest('#btnBatalJaminan')) { S.jEdit = null; return renderKanan(); }
     if (t.closest('#btnSimpanJaminan')) return simpanJaminan();
     if (t.closest('#btnTambahLain')) return tambahItemLain();
+    if (t.closest('#btnAjukanDireksi')) return ajukanDireksi();
+    if (t.closest('#btnSetujuiArsip')) return putuskanArsip('SETUJUI');
+    if (t.closest('#btnRevisiArsip')) return putuskanArsip('REVISI');
   });
 
   document.addEventListener('change', function (e) {
