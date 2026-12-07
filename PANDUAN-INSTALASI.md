@@ -50,6 +50,7 @@ git push -u origin main
 
 - **Frontend**: ubah file, lalu `git add .` → `git commit -m "keterangan"` → `git push`. Situs diperbarui dalam 1–2 menit. Tekan Ctrl+Shift+R bila tampilan belum berubah.
 - **Backend**: tempel kode baru, Simpan, lalu Deploy → **Kelola deployment** → ikon pensil → **Versi: Versi baru** → Deploy. Alamat `/exec` tetap sama.
+- **Pembaruan ke 1.1.3 (sekali saja)**: di editor Apps Script, pilih fungsi **migrasiKolom**, lalu ▷ Jalankan. Fungsi ini menambah sheet dan kolom arsip yang belum ada, serta menyelaraskan nama checklist klasifikasi A sampai E. Aman diulang.
 
 ## Masalah umum
 

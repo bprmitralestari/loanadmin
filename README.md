@@ -1,4 +1,4 @@
-# eLoanAdmin — Frontend (GitHub Pages) v1.1.0
+# eLoanAdmin — Frontend (GitHub Pages) v1.1.3
 
 Aplikasi manajemen administrasi kredit **PT BPR Mitra Lestari (Bank Mitra)**.
 Frontend ini statis (HTML, CSS, JavaScript). Semua data dan aturan ada di backend Google Apps Script.
