@@ -33,3 +33,10 @@
 
 /* v1.2.0: kotak catatan lebih besar agar mudah dibaca dan diisi */
 textarea.catatan-box { min-width: 280px; width: 100%; min-height: 72px; font-size: 14px; line-height: 1.5; }
+
+/* Pratinjau panel login di menu Tampilan Halaman Login */
+.pratinjau-login { position: relative; aspect-ratio: 16 / 9; background: #EAF2FF; border: 1px solid #DDE4F0; border-radius: 12px; overflow: hidden; }
+.pv-gambar { position: absolute; inset: 0; background-repeat: no-repeat; }
+.pv-kartu { position: absolute; background: rgba(255,255,255,.92); padding: 10px 14px; border-radius: 10px; max-width: 60%; box-shadow: 0 6px 18px rgba(15,40,90,.18); }
+.pv-kartu b { display: block; font-size: 18px; line-height: 1.2; }
+.pv-kartu small { display: block; font-size: 13px; }
