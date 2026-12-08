@@ -1,32 +1,32 @@
-/* login.css — halaman masuk, editor tampilan login, dan elemen tambahan. */
+/* login.css — halaman masuk: gambar latar, kartu masuk, dan elemen tambahan. */
 .hidden { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.login { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr minmax(470px, 30%); background: #F3F6FC; z-index: 50; overflow: auto; }
-.login-hero { position: relative; min-height: 100vh; display: flex; align-items: flex-start; justify-content: flex-start; padding: 48px 56px; background: linear-gradient(135deg, #EAF2FF 0%, #D6E5FF 100%); background-size: cover; background-position: center right; overflow: hidden; }
-/* Gambar utama mengisi penuh area kiri (±60% layar). Teks dibaca dari kartu kaca di atasnya. */
-.login-hero.has-hero { background-size: cover; background-position: center; }
-.login-hero.has-hero::before { content: none; }
-/* Kartu judul diposisikan manual (X dan Y dalam persen) dari menu Tampilan Halaman Login */
-@media (min-width: 901px) { .login-hero .login-hero-inner { position: absolute; } }
-.login-hero.has-hero .login-hero-inner { background: rgba(255,255,255,.92); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 22px; padding: 36px 40px; box-shadow: 0 20px 50px rgba(15,40,90,.18); }
-.login-hero-inner { position: relative; max-width: 520px; display: flex; flex-direction: column; gap: 28px; }
-.login-brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; color: #0B2E6F; }
-.login-brand img { width: 44px; height: 44px; object-fit: contain; }
-.login-copy h1 { font-size: 44px; line-height: 1.12; color: #0B2E6F; margin: 0 0 14px; }
-.login-sub { font-size: 24px; color: #1F5BD1; font-weight: 600; margin: 0 0 14px; }
-.login-desc { color: #4B5B78; font-size: 16px; line-height: 1.6; max-width: 420px; margin: 0 0 10px; }
-.login-copy p { color: #4B5B78; font-size: 15px; line-height: 1.6; max-width: 420px; }
-.login-feats { list-style: none; padding: 0; margin: 22px 0 0; display: flex; gap: 22px; flex-wrap: wrap; }
-.login-feats li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #2B3A55; font-weight: 500; }
+/* Tata letak: gambar latar di kiri (±76% lebar), kartu masuk di kanan */
+.login { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 24%); background: #F3F6FC; z-index: 50; overflow: auto; }
+
+.login-hero { position: relative; min-height: 100vh; overflow: hidden; background: linear-gradient(135deg, #EAF2FF 0%, #D6E5FF 100%); }
+
+/* Judul dan sub judul: posisi dasar pojok kiri atas, digeser manual dengan transform (px) dari menu admin */
+.login-judul { position: absolute; left: 56px; top: 48px; max-width: 60%; text-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.login-judul h1 { margin: 0; font-size: 44px; line-height: 1.15; font-weight: 700; color: #0B2E6F; }
+.login-sub { margin: 10px 0 0; font-size: 22px; font-weight: 600; color: #1F5BD1; }
+
+/* Deskripsi dan keunggulan di pojok kiri bawah, tidak ikut digeser */
+.login-info { position: absolute; left: 56px; bottom: 48px; max-width: 460px; text-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.login-desc { color: #FFFFFF; font-size: 16px; line-height: 1.6; margin: 0 0 12px; }
+.login-info p { color: #FFFFFF; font-size: 15px; line-height: 1.6; margin: 0 0 10px; }
+.login-feats { list-style: none; padding: 0; margin: 18px 0 0; display: flex; gap: 18px; flex-wrap: wrap; }
+.login-feats li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #FFFFFF; font-weight: 500; }
 .login-feats .ico { width: 30px; height: 30px; border-radius: 8px; background: #fff; display: grid; place-items: center; color: #1F5BD1; box-shadow: 0 2px 6px rgba(15,40,90,.1); }
 .login-feats svg, .login-field svg, .eye svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .login-feats svg { width: 16px; height: 16px; }
 
-.login-panel { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px 28px 40px 12px; gap: 18px; }
-.login-card { width: 100%; max-width: 440px; background: #fff; border-radius: 18px; padding: 40px 36px; box-shadow: 0 20px 50px rgba(15,40,90,.12); }
-.login-card h2 { font-size: 30px; color: #0B2E6F; margin: 0 0 8px; }
-.login-sambut { color: #6B7A93; margin: 0 0 26px; }
+/* Panel kartu masuk */
+.login-panel { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px 24px 40px 12px; gap: 18px; }
+.login-card { width: 100%; max-width: 440px; background: #fff; border-radius: 18px; padding: 36px 28px; box-shadow: 0 20px 50px rgba(15,40,90,.12); }
+.login-card h2 { font-size: 28px; color: #0B2E6F; margin: 0 0 8px; }
+.login-sambut { color: #6B7A93; margin: 0 0 22px; font-size: 14px; }
 .login-form { display: grid; gap: 16px; }
 .login-field { display: block; }
 .input-ico { position: relative; display: flex; align-items: center; }
@@ -40,7 +40,7 @@
 .ingat { display: flex; gap: 8px; align-items: center; color: #2B3A55; }
 .ingat input { width: 16px; height: 16px; }
 .linklike { background: none; border: 0; color: #1F5BD1; cursor: pointer; font-size: 14px; padding: 0; }
-.login-btn { width: 100%; padding: 15px; border-radius: 12px; font-size: 16px; background: #0B2E6F; }
+.login-btn { width: 100%; padding: 15px; border-radius: 12px; font-size: 16px; background: #3A6FF5; }
 .login-msg { color: #B42318; font-size: 14px; min-height: 20px; margin: 12px 0 0; }
 .login-foot { color: #6B7A93; font-size: 12px; text-align: center; max-width: 440px; margin: 0; }
 
@@ -58,19 +58,13 @@
 .ringkas dt { font-size: 12px; color: #6B7A93; }
 .ringkas dd { margin: 4px 0 0; font-weight: 600; }
 
+/* Tablet dan HP: gambar menjadi banner di atas, form tetap mudah diakses */
 @media (max-width: 900px) {
   .login { grid-template-columns: 1fr; }
+  .login-hero { min-height: 0; height: 34vh; min-height: 200px; }
+  .login-judul { position: absolute; left: 16px; top: 16px; max-width: 90%; transform: none !important; }
+  .login-judul h1 { font-size: 24px !important; }
+  .login-sub { font-size: 16px !important; margin-top: 4px; }
+  .login-info { display: none; }
   .login-panel { padding: 32px 20px; }
-  .login-hero .login-hero-inner { position: relative; left: auto; top: auto; }
-  /* Di HP gambar tampil sebagai banner proporsional di atas; form login tetap di bawahnya. */
-  .login-hero { min-height: 0; height: 34vh; min-height: 200px; padding: 16px; align-items: flex-end; }
-  .login-hero.has-hero .login-hero-inner { padding: 14px 16px; border-radius: 16px; width: 100%; }
-  .login-hero.has-hero .login-desc, .login-hero.has-hero .login-feats, .login-hero.has-hero #lExtra, .login-hero.has-hero .login-sub { display: none; }
-  .login-hero.has-hero .login-hero-inner { gap: 10px; }
-  .login-hero.has-hero .login-copy h1 { font-size: 22px; }
-  .login-copy h1 { font-size: 30px; }
-  .login-sub { font-size: 20px; }
-}
-@media (min-width: 901px) and (max-height: 700px) {
-  .login-hero { padding: 32px 40px; }
 }

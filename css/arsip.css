@@ -40,3 +40,17 @@ textarea.catatan-box { min-width: 280px; width: 100%; min-height: 72px; font-siz
 .pv-kartu { position: absolute; background: rgba(255,255,255,.92); padding: 10px 14px; border-radius: 10px; max-width: 60%; box-shadow: 0 6px 18px rgba(15,40,90,.18); }
 .pv-kartu b { display: block; font-size: 18px; line-height: 1.2; }
 .pv-kartu small { display: block; font-size: 13px; }
+
+/* Editor tampilan login: pengatur angka dan pratinjau panel login */
+.pengatur { display: grid; grid-template-columns: minmax(0, 1fr) 92px 28px; gap: 10px; align-items: center; }
+.pengatur input[type=range] { min-height: 0; padding: 0; border: 0; box-shadow: none; accent-color: #1F5BD1; }
+.pengatur input[type=number] { width: 92px; }
+.pengatur b { font-size: 13px; color: #6B7A93; font-weight: 600; }
+.lp-kotak { position: relative; aspect-ratio: 16 / 9; background: #F3F6FC; border: 1px solid #DDE4F0; border-radius: 12px; overflow: hidden; touch-action: none; user-select: none; }
+.lp-gambar { position: absolute; left: 0; top: 0; width: 76%; height: 100%; background-repeat: no-repeat; background-color: #EAF2FF; }
+.lp-panel { position: absolute; right: 0; top: 0; width: 24%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.lp-kartu { width: 78%; height: 55%; background: #fff; border-radius: 10px; box-shadow: 0 6px 18px rgba(15,40,90,.12); }
+.lp-judul { position: absolute; cursor: grab; max-width: 45%; line-height: 1.15; }
+.lp-judul:active { cursor: grabbing; }
+.lp-h { font-weight: 700; white-space: pre-line; }
+.lp-s { font-weight: 600; margin-top: 4px; }
