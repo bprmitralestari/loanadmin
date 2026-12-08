@@ -304,6 +304,7 @@
     return '#/pengajuan';
   }
   const RUTE = [
+    [/^#\/checklist(?:\/(.+))?$/, function (m) { return viewChecklist(m[1] ? decodeURIComponent(m[1]) : ''); }],
     [/^#?\/?$|^#\/beranda$/, function () { return viewBeranda(); }],
     [/^#\/pengajuan\/baru$/, function () { return viewBaru(); }],
     [/^#\/pengajuan\/(.+)$/, function (m) { var q = decodeURIComponent(m[1]).split('?'); return viewDetail(q[0], (q[1] || '').replace('jalur=', '')); }],
@@ -386,7 +387,7 @@
   function renderBeranda(res) {
     if (!res || !res.success) return;
     const k = res.kpi;
-    const aksiBaru = st.me.role === 'AO' ? '<a class="btn primary" href="#/pengajuan/baru">+ Pengajuan Baru</a>' : '';
+    const aksiBaru = '';
     $('#view').innerHTML =
       '<div class="page-head"><div><h1>Selamat datang, ' + esc(st.me.nama) + '</h1><p class="sub">PT BPR Mitra Lestari · ' + esc(ROLE_LABEL[st.me.role]) + '</p></div>' +
       '<div class="actions">' + aksiBaru + (bisaDaftar() ? '<a class="btn" href="#/pengajuan">Daftar Pengajuan</a>' : '') + '</div></div>' +
@@ -396,14 +397,12 @@
       kartuKpi('Siap akad minggu ini', k.siapAkadMinggu, 'pengajuan', 'success') +
       kartuKpi('Perlu revisi', k.revisi, 'berkas dikembalikan', 'danger') +
       '</div>' +
-      '<div class="grid-2">' +
       '<section class="card"><div class="card-h"><h2>Tugas Saya</h2><span class="tag">' + res.tugas.length + ' berkas</span></div>' + tabelRingkas(res.tugas, true) + '</section>' +
-      (st.me.role === 'DIREKSI'
-        ? '<section class="card"><div class="card-h"><h2>Distribusi per tahap</h2></div>' + barTahap(res.perTahap) + '</section>'
-        : '<section class="card"><div class="card-h"><h2>Tertahan lebih dari 7 hari</h2><span class="tag">' + res.tertahan.length + ' berkas</span></div>' +
-          (res.tertahan.length ? tabelRingkas(res.tertahan) : kosong('Tidak ada pengajuan tertahan.')) +
-          '<h3 class="mt">Distribusi per tahap</h3>' + barTahap(res.perTahap) + '</section>') +
-      '</div>' +
+      // Direksi hanya melihat Tugas Saya. Peran lain melihat Tertahan lebih dari 7 hari di bawah Tugas Saya.
+      (st.me.role === 'DIREKSI' ? '' :
+        '<section class="card" style="margin-top:16px"><div class="card-h"><h2>Tertahan lebih dari 7 hari</h2><span class="tag">' + res.tertahan.length + ' berkas</span></div>' +
+        (res.tertahan.length ? tabelRingkas(res.tertahan) : kosong('Tidak ada pengajuan tertahan.')) +
+        '<h3 class="mt">Distribusi per tahap</h3>' + barTahap(res.perTahap) + '</section>') +
       (st.me.role === 'ADMINISTRATOR' ? '<section class="card"><div class="card-h"><h2>Pengajuan Terbaru</h2><a href="#/pengajuan">Lihat semua</a></div>' + tabelRingkas(res.terbaru) + '</section>' : '') +
       (st.me.role === 'ADMINISTRATOR' ? '<section class="card"><div class="card-h"><h2>Aktivitas Terbaru</h2><span class="muted">Jejak audit</span></div>' + daftarLog(res.logs) + '</section>' : '');
   }
@@ -457,6 +456,64 @@
     const prev = $('#pPrev'), next = $('#pNext');
     if (prev) prev.onclick = function () { st.halaman--; muatDaftar(); };
     if (next) next.onclick = function () { st.halaman++; muatDaftar(); };
+  }
+
+  // ---------- Dokumen checklist (AO): kelengkapan yang dikirim ke Loan Admin ----------
+  async function viewChecklist(id) {
+    if (st.me.role !== 'AO') { $('#view').innerHTML = kosong('Halaman ini hanya untuk Account Officer.'); return; }
+    if (!id) return viewChecklistDaftar();
+    $('#view').innerHTML = skeleton('Dokumen Checklist');
+    const res = await API.panggil('getPengajuan', { id: id });
+    if (!res.success) { $('#view').innerHTML = kosong(res.message); return; }
+    st.det = res; st.detId = id; st.dj = null;
+    const p = res.pengajuan, bisaKirim = res.aksi.isiCekAO;
+    const wajib = res.items.filter(function (it) { return it.sifat === 'WAJIB'; });
+    const sudah = wajib.filter(function (it) { return it.cekAo === 'ADA'; }).length;
+    $('#view').innerHTML =
+      '<div class="page-head"><div><a href="#/checklist" class="muted">← Daftar dokumen checklist</a>' +
+      '<h1 style="margin-top:6px">' + esc(p.nama) + '</h1>' +
+      '<p class="sub">' + esc(p.id) + ' · ' + esc(p.jenisKredit) + ' · ' + esc(p.jenisDebitur === 'PERORANGAN' ? 'Perorangan' : 'Badan Usaha') + ' · ' + sudah + ' / ' + wajib.length + ' item wajib sudah dicek</p>' +
+      (p.revisi && p.catatanRevisi ? '<div class="note warn" style="margin-top:10px"><b>Catatan revisi:</b> ' + esc(p.catatanRevisi) + '</div>' : '') +
+      '</div>' +
+      (bisaKirim ? '<div class="dock"><button class="btn primary" id="btnKirimChecklist">Kirim ke Loan Admin</button></div>' : '') + '</div>' +
+      '<section class="card">' + (bisaKirim ? '' : '<div class="note info" style="margin-bottom:12px">Checklist ini sudah dikirim ke Loan Admin dan tidak dapat diubah lagi.</div>') +
+      tabKelengkapan() + '</section>';
+    const sv = $('#btnSimpanCekBawah'); if (sv) sv.onclick = simpanChecklistAO;
+    const kr = $('#btnKirimChecklist'); if (kr) kr.onclick = function () { aksiDetail('maju'); };
+  }
+
+  async function simpanChecklistAO() {
+    const items = kumpulItem($('#view'));
+    const konversi = items.map(function (it) {
+      const o = { kode: it.kode };
+      if (it.catatan !== undefined) o.catatan = it.catatan;
+      if (it.cekAo !== undefined) o.cek_ao = it.cekAo;
+      return o;
+    });
+    loading(true);
+    const r = await API.panggil('saveKelengkapan', { id: st.detId, items: konversi });
+    loading(false);
+    if (!r.success) return gagal(r);
+    toast('Checklist tersimpan (' + r.diperbarui + ' item).');
+    viewChecklist(st.detId);
+  }
+
+  async function viewChecklistDaftar() {
+    $('#view').innerHTML = skeleton('Dokumen Checklist');
+    const r = await API.panggil('listPengajuan', { grup: 'AO_DRAFT', halaman: 1 });
+    if (!r.success) return gagal(r);
+    const baris = r.items.map(function (p) {
+      return '<tr><td><b>' + esc(p.id) + '</b></td><td>' + esc(p.nama) + (p.revisi ? ' <span class="pill pill-revisi">* Revisi</span>' : '') + '</td>' +
+        '<td><span class="tag">' + esc(p.jenisKredit) + '</span></td><td class="r">' + rp(p.plafond) + '</td>' +
+        '<td class="num">' + esc(p.hari) + ' hari</td>' +
+        '<td><a class="btn sm primary" href="#/checklist/' + encodeURIComponent(p.id) + '">Buka checklist</a></td></tr>';
+    }).join('');
+    $('#view').innerHTML = '<div class="page-head"><div><h1>Dokumen Checklist</h1>' +
+      '<p class="sub">Kelengkapan berkas pengajuan yang sedang Anda siapkan. Setelah lengkap, kirim ke Loan Admin.</p></div></div>' +
+      '<section class="card"><div class="card-h"><h2>Pengajuan yang belum dikirim</h2><span class="tag">' + r.total + ' pengajuan</span></div>' +
+      (r.items.length
+        ? '<div class="table-wrap"><table><thead><tr><th>No. Pengajuan</th><th>Debitur</th><th>Fasilitas</th><th class="r">Plafond</th><th>Sejak</th><th></th></tr></thead><tbody>' + baris + '</tbody></table></div>'
+        : kosong('Belum ada checklist yang perlu dikirim. Buat pengajuan baru terlebih dahulu.')) + '</section>';
   }
 
   // ---------- Pengajuan baru (AO) ----------
@@ -954,6 +1011,7 @@
       loading(false);
       if (!r.success) return gagal(r);
       toast('Pengajuan diteruskan ke tahap ' + (TAHAP[r.tahap] || r.tahap) + '.');
+      if (st.me.role === 'AO') { location.hash = '#/checklist'; return; }
       return viewDetail(st.detId);
     }
   }

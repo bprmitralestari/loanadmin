@@ -33,7 +33,8 @@
     return MIME_EXT[ext] || '';
   }
   function isAdmin() { return !!st.me && st.me.role === 'LOAN_ADMIN'; }
-  function bolehLihat() { return !!st.me && ['LOAN_ADMIN', 'LEGAL', 'DIREKSI'].indexOf(st.me.role) >= 0; }
+  function bolehLihat() { return !!st.me && ['LOAN_ADMIN', 'LEGAL', 'DIREKSI', 'ADMINISTRATOR'].indexOf(st.me.role) >= 0; }
+  function bisaHapusArsip() { return !!st.me && st.me.role === 'ADMINISTRATOR'; }
   function bisaUbah() { return !!(S.data && S.data.bisaUbah); }
 
   // ---------- Routing ----------
@@ -96,7 +97,8 @@
           '<td class="num">' + esc(a.rekening || '-') + '</td><td>' + tautan + '</td>' +
           '<td class="num">' + a.jumlahDokumen + '</td>' +
           '<td class="num">' + esc(a.diperbaruiAt || a.dibuatAt) + '</td>' +
-          '<td><a class="btn sm" href="#/arsip/' + enc(a.id) + '">Buka</a></td></tr>';
+          '<td><a class="btn sm" href="#/arsip/' + enc(a.id) + '">Buka</a>' +
+          (bisaHapusArsip() ? ' <button class="btn sm danger" data-hapus-arsip="' + esc(a.id) + '" data-nama="' + esc(a.nama) + '">Hapus</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -214,7 +216,7 @@
       '<h1 style="margin-top:6px">' + esc(a.nama) + '</h1>' +
       '<p class="sub">' + esc(a.id) + ' · ' + (a.jenis === 'BADAN_USAHA' ? 'Badan Usaha' : 'Perorangan') +
       ' · Rek. ' + esc(a.rekening || '-') + '</p></div>' +
-      '<div class="actions">' + (ubah ? '<button class="btn" id="btnUbahDebitur">Ubah data debitur</button>' : '') + aksiMintaDireksi() + '</div></div>' +
+      '<div class="actions">' + (ubah ? '<button class="btn" id="btnUbahDebitur">Ubah data debitur</button>' : '') + aksiMintaDireksi() + (bisaHapusArsip() ? '<button class="btn danger" id="btnHapusArsip">Hapus arsip</button>' : '') + '</div></div>' +
       (ubah ? '' : '<div class="mode-baca">Mode pemeriksaan: dokumen dan data dapat dilihat, tidak dapat diubah.</div>') +
       '<div class="note info" style="margin:12px 0">Pengajuan AO: ' + tautan + '</div>' +
       bannerKurang() +
@@ -335,7 +337,7 @@
         '<span class="muted">Tambahkan dokumen di luar daftar standar.</span>' +
         '<button class="btn primary sm" id="btnTambahLain">+ Tambah Item Dokumen Lainnya</button></div>' : '') +
       (namaItems.length ? namaItems.map(function (n) { return itemLainHtml(n, custom[n], ubah); }).join('') : E.kosong('Belum ada dokumen tambahan.')) +
-      (ubah ? '<div style="display:flex;justify-content:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><button class="btn primary" id="btnSimpanLain">Simpan Dokumen Tambahan</button></div>' : '') +
+      (ubah ? '<div style="display:flex;justify-content:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><button class="btn primary" id="btnSimpanLain">Simpan</button></div>' : '') +
       '</div></details>';
     return html;
   }
@@ -447,6 +449,14 @@
     viewDetail(S.arsipId);
   }
 
+  // Simpan: menyimpan jaminan yang sedang diisi, lalu memuat ulang seluruh data arsip.
+  // Berkas yang dipilih sudah tersimpan saat diunggah, sehingga tombol ini memastikan semua isian masuk.
+  async function simpanSemua() {
+    if (S.jEdit !== null) return simpanJaminan();
+    E.toast('Seluruh data arsip debitur, jaminan, dan dokumen scan sudah tersimpan.');
+    viewDetail(S.arsipId);
+  }
+
   async function tambahItemLain() {
     const h = await E.modal('Tambah item dokumen lainnya',
       '<div class="grid-form" style="grid-template-columns:1fr">' +
@@ -525,6 +535,18 @@
     viewDetail(S.arsipId);
   }
 
+  async function hapusArsip(id, nama) {
+    const ok = await E.tanyaYa('Hapus arsip debitur', 'Arsip "' + nama + '" beserta data jaminan dan seluruh dokumen scan akan dihapus permanen. Data pengajuan AO yang tertaut tidak ikut terhapus. Lanjutkan?');
+    if (!ok) return;
+    E.loading(true);
+    const r = await API.panggil('arsipHapus', { id: id });
+    E.loading(false);
+    if (!r.success) return E.gagal(r);
+    E.toast('Arsip ' + id + ' dihapus.', 'warn');
+    S.arsipId = ''; S.data = null;
+    if (location.hash === '#/arsip') viewList(); else location.hash = '#/arsip';
+  }
+
   // ---------- Event delegation (dipasang sekali) ----------
   document.addEventListener('click', function (e) {
     const t = e.target;
@@ -534,13 +556,17 @@
     if (t.closest('[data-pv-tutup]')) return tutupPratinjau();
     const hd = t.closest('[data-hapus-dok]');
     if (hd) return hapusBerkas(hd.dataset.hapusDok, hd.dataset.nama);
+    const ha = t.closest('[data-hapus-arsip]');
+    if (ha) return hapusArsip(ha.dataset.hapusArsip, ha.dataset.nama);
+    if (t.closest('#btnHapusArsip')) return hapusArsip(S.arsipId, S.data.arsip.nama);
     if (t.closest('#btnUbahDebitur')) return ubahDebitur();
     if (t.closest('#btnTambahJaminan')) { S.jEdit = 'BARU'; return renderKanan(); }
     const uj = t.closest('[data-ubah-jaminan]');
     if (uj) { S.jEdit = uj.dataset.ubahJaminan; return renderKanan(); }
     if (t.closest('#btnBatalJaminan')) { S.jEdit = null; return renderKanan(); }
     if (t.closest('#btnSimpanJaminan')) return simpanJaminan();
-    if (t.closest('#btnTambahLain') || t.closest('#btnSimpanLain')) return tambahItemLain();
+    if (t.closest('#btnTambahLain')) return tambahItemLain();
+    if (t.closest('#btnSimpanLain')) return simpanSemua();
     if (t.closest('#btnMintaDireksi')) return mintaDireksi();
   });
 
