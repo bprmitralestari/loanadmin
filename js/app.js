@@ -304,6 +304,7 @@
     return '#/pengajuan';
   }
   const RUTE = [
+    [/^#\/kop$/, function () { return viewKop(); }],
     [/^#\/checklist(?:\/(.+))?$/, function (m) { return viewChecklist(m[1] ? decodeURIComponent(m[1]) : ''); }],
     [/^#?\/?$|^#\/beranda$/, function () { return viewBeranda(); }],
     [/^#\/pengajuan\/baru$/, function () { return viewBaru(); }],
@@ -466,9 +467,10 @@
     const res = await API.panggil('getPengajuan', { id: id });
     if (!res.success) { $('#view').innerHTML = kosong(res.message); return; }
     st.det = res; st.detId = id; st.dj = null;
-    const p = res.pengajuan, bisaKirim = res.aksi.isiCekAO;
+    const p = res.pengajuan;
     const wajib = res.items.filter(function (it) { return it.sifat === 'WAJIB'; });
     const sudah = wajib.filter(function (it) { return it.cekAo === 'ADA'; }).length;
+    const bisaKirim = res.aksi.isiCekAO && p.tahap === 'DRAFT' && wajib.every(function (it) { return it.cekAo === 'ADA' || it.cekAo === 'TIDAK'; });
     $('#view').innerHTML =
       '<div class="page-head"><div><a href="#/checklist" class="muted">← Daftar dokumen checklist</a>' +
       '<h1 style="margin-top:6px">' + esc(p.nama) + '</h1>' +
@@ -476,7 +478,9 @@
       (p.revisi && p.catatanRevisi ? '<div class="note warn" style="margin-top:10px"><b>Catatan revisi:</b> ' + esc(p.catatanRevisi) + '</div>' : '') +
       '</div>' +
       (bisaKirim ? '<div class="dock"><button class="btn primary" id="btnKirimChecklist">Kirim ke Loan Admin</button></div>' : '') + '</div>' +
-      '<section class="card">' + (bisaKirim ? '' : '<div class="note info" style="margin-bottom:12px">Checklist ini sudah dikirim ke Loan Admin dan tidak dapat diubah lagi.</div>') +
+      '<section class="card">' + (bisaKirim ? '' : (res.aksi.isiCekAO
+        ? '<div class="note info" style="margin-bottom:12px">Lengkapi semua item wajib (Ada atau Tidak) untuk dapat mengirim ke Loan Admin.</div>'
+        : '<div class="note info" style="margin-bottom:12px">Checklist ini sudah dikirim ke Loan Admin dan tidak dapat diubah lagi.</div>')) +
       tabKelengkapan() + '</section>';
     const sv = $('#btnSimpanCekBawah'); if (sv) sv.onclick = simpanChecklistAO;
     const kr = $('#btnKirimChecklist'); if (kr) kr.onclick = function () { aksiDetail('maju'); };
@@ -601,7 +605,7 @@
   function jalurDireksi() {
     if (st.me.role !== 'DIREKSI') return '';
     if (st.jalur) return st.jalur;
-    return st.det && st.det.pengajuan.tahap === 'DIREKSI' ? 'legal' : 'admin';
+    return ['MENUNGGU', 'DISETUJUI', 'REVISI'].indexOf(st.det && st.det.pengajuan.adminStatus) >= 0 ? 'admin' : 'legal';
   }
 
   function renderDetail() {
@@ -632,13 +636,18 @@
       if (st.tab === 'kelengkapan') st.tab = 'direksi';
     }
     const tombol = [];
+    // Tombol kirim muncul setelah semua item wajib diisi (Ada atau Tidak).
+    const wajibOk = function (kolom) {
+      return d.items.filter(function (it) { return it.sifat === 'WAJIB'; })
+        .every(function (it) { return it[kolom] === 'ADA' || it[kolom] === 'TIDAK'; });
+    };
     if (a.isiCekAO) tombol.push('<button class="btn" data-aksi="simpanCek">Simpan Checklist</button>');
-    if (a.isiCekAO && p.tahap === 'DRAFT') tombol.push('<button class="btn primary" data-aksi="maju">Kirim ke Loan Admin</button>');
-    if (a.reviewLegal) {
-      tombol.push('<button class="btn danger" data-aksi="revisi">Kembalikan ke AO</button>');
-      if (p.keputusanPengikatan && p.keputusanKlasifikasi) tombol.push('<button class="btn primary" data-aksi="maju">Kirim Persetujuan ke Direksi</button>');
-    }
-    if (a.setujuiDireksi && jalurDireksi() === 'legal') tombol.push('<button class="btn danger" data-aksi="revisi">Kembalikan ke Legal</button>', '<button class="btn primary" data-aksi="maju">Setujui & Siap Akad</button>');
+    if (a.isiCekAO && p.tahap === 'DRAFT' && wajibOk('cekAo')) tombol.push('<button class="btn primary" data-aksi="maju">Kirim ke Loan Admin</button>');
+    if (a.isiCekAdmin) tombol.push('<button class="btn" data-aksi="simpanCek">Simpan Checklist</button>');
+    if (a.kirimDireksi && wajibOk('cekAdmin')) tombol.push('<button class="btn primary" data-aksi="kirimDireksi">Kirim ke Direksi</button>');
+    if (a.reviewLegal && p.keputusanPengikatan === 'SESUAI' && p.keputusanKlasifikasi === 'SESUAI') tombol.push('<button class="btn primary" data-aksi="legalKirim">Kirim Hasil Legal ke Direksi</button>');
+    if (a.setujuiDireksi && jalurDireksi() === 'legal') tombol.push('<button class="btn primary" data-aksi="maju">Setujui & Siap Akad</button>');
+    if (a.siapAkad) tombol.push('<button class="btn primary" data-aksi="siapAkad">Setujui & Siap Akad</button>');
     if (a.setujuiAdmin && jalurDireksi() === 'admin') tombol.push('<button class="btn danger" data-aksi="admin_revisi">Kembalikan ke Loan Admin</button>', '<button class="btn primary" data-aksi="admin_setuju">Setujui Permohonan Loan Admin</button>');
     if (st.me.role === 'LEGAL') tombol.push('<button class="btn" data-aksi="pdf" data-bagian="LEGAL">Unduh PDF Hasil Legal</button>');
     else if (st.me.role === 'DIREKSI') tombol.push('<button class="btn" data-aksi="pdf" data-bagian="' + (jalurDireksi() === 'legal' ? 'LEGAL' : 'ADMIN') + '">Unduh PDF</button>');
@@ -842,7 +851,7 @@
 
   // Pengikatan dan klasifikasi: hanya Bagian Legal yang dapat mengisi (pada tahap Review Legal).
   function bisaIsiLegal() {
-    return st.me.role === 'LEGAL' && ['DRAFT', 'ADMIN', 'LEGAL'].indexOf(st.det.pengajuan.tahap) >= 0;
+    return st.me.role === 'LEGAL' && !st.det.pengajuan.legalKirim && st.det.pengajuan.tahap !== 'SIAP_AKAD';
   }
 
   // Isian tab yang sedang terbuka disimpan ke memori sebelum berpindah tab.
@@ -990,6 +999,36 @@
       loading(false);
       if (!r.success) return gagal(r);
       toast(aksi === 'admin_setuju' ? 'Permohonan Loan Admin disetujui.' : 'Permohonan dikembalikan ke Loan Admin.', aksi === 'admin_setuju' ? 'ok' : 'warn');
+      return viewDetail(st.detId);
+    }
+    if (aksi === 'kirimDireksi') {
+      const ok = await tanyaYa('Kirim ke Direksi', 'Permohonan kelengkapan berkas akan dikirim ke Direksi beserta laporan dokumen wajib yang belum ada. Tindakan ini dicatat di Log Aktivitas.');
+      if (!ok) return;
+      loading(true);
+      const r = await API.panggil('adminKirimDireksi', { id: st.detId });
+      loading(false);
+      if (!r.success) return gagal(r);
+      toast('Permohonan dikirim ke Direksi.');
+      return viewDetail(st.detId);
+    }
+    if (aksi === 'legalKirim') {
+      const ok = await tanyaYa('Kirim hasil legal ke Direksi', 'Hasil review pengikatan dan klasifikasi akan dikirim ke Direksi. Setelah dikirim, hasil ini tidak dapat diubah lagi.');
+      if (!ok) return;
+      loading(true);
+      const r = await API.panggil('legalKirim', { id: st.detId });
+      loading(false);
+      if (!r.success) return gagal(r);
+      toast('Hasil review legal dikirim ke Direksi.');
+      return viewDetail(st.detId);
+    }
+    if (aksi === 'siapAkad') {
+      const ok = await tanyaYa('Setujui & siap akad', 'Pengajuan akan berstatus Siap Akad. Tindakan ini dicatat di Log Aktivitas.');
+      if (!ok) return;
+      loading(true);
+      const r = await API.panggil('siapAkad', { id: st.detId });
+      loading(false);
+      if (!r.success) return gagal(r);
+      toast('Pengajuan berstatus Siap Akad.');
       return viewDetail(st.detId);
     }
     if (aksi === 'revisi') {
@@ -1589,7 +1628,7 @@
     $('#view').innerHTML = skeleton('Review Legal');
     const res = await API.panggil('listPengajuan', { grup: 'LEGAL', halaman: 1 });
     if (!res.success) return gagal(res);
-    $('#view').innerHTML = '<div class="page-head"><div><h1>Review Legal</h1><p class="sub">Pengajuan yang sedang berada di tahap Review Legal. Isi pengikatan jaminan dan klasifikasi nasabah pada halaman detail.</p></div></div>' +
+    $('#view').innerHTML = '<div class="page-head"><div><h1>Review Legal</h1><p class="sub">Pengajuan baru dari Account Officer yang menunggu hasil review pengikatan jaminan dan klasifikasi nasabah. Isi pada halaman detail, lalu kirim ke Direksi.</p></div></div>' +
       '<section class="card"><div class="card-h"><h2>Daftar pengajuan</h2><span class="tag">' + res.total + ' pengajuan</span></div>' + tabelRingkas(res.items, true) + '</section>';
   }
 
@@ -1655,6 +1694,30 @@
         loading(false);
         toast(err.message, 'error');
       }
+    };
+  }
+
+  // ---------- Kop dokumen PDF (Administrator Sistem) ----------
+  async function viewKop() {
+    if (st.me.role !== 'ADMINISTRATOR') { $('#view').innerHTML = kosong('Halaman ini hanya untuk Administrator Sistem.'); return; }
+    $('#view').innerHTML = skeleton('Kop Dokumen PDF');
+    const r = await API.panggil('getKopPdf');
+    if (!r.success) return gagal(r);
+    const k = r.kop;
+    $('#view').innerHTML = '<div class="page-head"><div><h1>Kop Dokumen PDF</h1><p class="sub">Kop pada bagian atas lembar PDF checklist kelengkapan berkas. Tanda tangan Bagian Legal tidak ditampilkan pada checklist.</p></div></div>' +
+      '<form class="card" id="formKop" style="display:grid;gap:14px"><div class="grid-form">' +
+      '<label class="field full"><span>Nama organisasi (baris pertama kop)</span><input id="kNama" maxlength="120" value="' + esc(k.namaOrg) + '"></label>' +
+      '<label class="field full"><span>Keterangan (baris kedua kop)</span><input id="kSub" maxlength="120" value="' + esc(k.sub) + '"></label>' +
+      '<label class="field full"><span>Judul dokumen</span><input id="kJudul" maxlength="160" value="' + esc(k.judul) + '"></label>' +
+      '</div><div class="actions" style="justify-content:flex-end"><button class="btn primary" type="submit">Simpan kop</button></div></form>';
+    $('#formKop').onsubmit = async function (e) {
+      e.preventDefault();
+      loading(true);
+      const x = await API.panggil('saveKopPdf', { namaOrg: $('#kNama').value, sub: $('#kSub').value, judul: $('#kJudul').value });
+      loading(false);
+      if (!x.success) return gagal(x);
+      toast('Kop dokumen tersimpan.');
+      viewKop();
     };
   }
 
