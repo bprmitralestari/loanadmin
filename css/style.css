@@ -210,3 +210,8 @@ td select { min-width: 120px; }
 
 /* v1.1.1: logo akun pada avatar */
 .avatar img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+
+/* v1.2.1: pilihan klasifikasi nasabah (A sampai E) */
+.klas-list { display: grid; gap: 8px; }
+.klas-list button { display: block; width: 100%; height: auto; text-align: left; padding: 10px 12px; line-height: 1.4; white-space: normal; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.klas-list button.on { border-color: #1F5BD1; background: #EEF4FF; box-shadow: 0 0 0 2px rgba(31, 91, 209, .15); }
