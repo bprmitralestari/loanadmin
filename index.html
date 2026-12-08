@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>eLoanAdmin · PT BPR Mitra Lestari</title>
+<link rel="icon" href="assets/logo_mitra.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css?v=1.6.3">
+<link rel="stylesheet" href="css/login.css?v=1.6.3">
+<link rel="stylesheet" href="css/arsip.css?v=1.6.3">
+</head>
+<body>
+<section id="login" class="login hidden" aria-labelledby="lJudul">
+  <div class="login-hero" id="loginHero">
+    <div class="login-judul" id="loginJudul">
+      <h1 id="lJudul">Kelola Data,<br>Raih Produktivitas Maksimal</h1>
+      <p class="login-sub" id="lSub">Kredit Skoring</p>
+    </div>
+    <div class="login-info">
+      <p class="login-desc" id="lDesc"></p>
+      <div id="lExtra"></div>
+      <ul class="login-feats" id="lFitur"></ul>
+    </div>
+  </div>
+  <div class="login-panel">
+    <div class="login-card">
+      <h2 id="lSambut">Selamat Datang!</h2>
+      <p class="login-sambut" id="lSambutSub">Silakan masuk ke akun Anda untuk melanjutkan.</p>
+      <form id="formLogin" class="login-form" autocomplete="on">
+        <label class="login-field"><span class="sr">Nama pengguna</span>
+          <div class="input-ico">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+            <input id="loginNama" name="username" placeholder="Username / Email" autocomplete="username" autocapitalize="off" required>
+          </div>
+        </label>
+        <label class="login-field"><span class="sr">Sandi</span>
+          <div class="input-ico">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+            <input id="loginSandi" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+            <button type="button" class="eye" id="btnToggleSandi" aria-pressed="false" aria-label="Tampilkan sandi"></button>
+          </div>
+        </label>
+        <div class="login-opsi">
+          <label class="ingat"><input type="checkbox" id="loginIngat"> Ingat Saya</label>
+          <button type="button" class="linklike" id="btnLupa">Lupa Password?</button>
+        </div>
+        <button class="btn primary login-btn" id="btnLogin" type="submit">Masuk &rarr;</button>
+      </form>
+      <p id="loginMsg" class="login-msg" role="alert"></p>
+    </div>
+    <p class="login-foot" id="lFoot">Akses terbatas untuk pegawai berwenang. Seluruh aktivitas tercatat di Log Aktivitas.</p>
+  </div>
+</section>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><img src="assets/logo_mitra.png" alt=""><div><b>Bank Mitra</b><small>eLoanAdmin</small></div></div>
+    <div class="branch" id="branchBox"></div>
+    <nav class="nav" aria-label="Menu utama">
+      <a href="#/beranda" data-route="beranda" data-role="AO,LOAN_ADMIN,LEGAL,DIREKSI">Beranda</a>
+      <a href="#/legal" data-route="legal" data-role="LEGAL">Review Legal</a>
+      <a href="#/persetujuan" data-route="persetujuan" data-role="DIREKSI">Daftar Persetujuan</a>
+      <a href="#/pengajuan" data-route="pengajuan" data-role="AO,LOAN_ADMIN,ADMINISTRATOR">Daftar Pengajuan</a>
+      <a href="#/pengajuan/baru" data-route="baru" data-role="AO">Pengajuan Baru</a>
+      <a href="#/checklist" data-route="checklist" data-role="AO">Dokumen Checklist</a>
+      <a href="#/arsip" data-route="arsip" data-role="LOAN_ADMIN,LEGAL,DIREKSI,ADMINISTRATOR">Arsip Debitur &amp; Dokumen</a>
+      <a href="#/laporan" data-route="laporan" data-role="ADMINISTRATOR">Laporan &amp; Audit Log</a>
+      <a href="#/master" data-route="master" data-role="ADMINISTRATOR">Pengaturan Master</a>
+      <a href="#/tampilan" data-route="tampilan" data-role="ADMINISTRATOR">Tampilan Halaman Login</a>
+      <a href="#/kop" data-route="kop" data-role="ADMINISTRATOR">Kop Dokumen PDF</a>
+      <a href="#/pengguna" data-route="pengguna" data-role="ADMINISTRATOR">Pengguna &amp; Akses</a>
+      <a href="#/profil" data-route="profil">Profil Saya</a>
+    </nav>
+    <div class="side-foot">
+      <div id="meBox" class="me-box"></div>
+      <button id="btnLogout" class="ghost wide">Keluar sesi</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button id="btnMenu" class="ghost menu-btn" aria-label="Buka menu">Menu</button>
+      <form class="search" id="formCari" role="search"><input id="globalCari" placeholder="Cari no. rekening, no. PK, nama debitur…" autocomplete="off"></form>
+      <span id="rolePill" class="role-pill"></span>
+      <span id="avatar" class="avatar" aria-hidden="true"></span>
+    </header>
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<div id="overlay" class="overlay hidden" aria-label="Memuat"><div class="spinner"></div></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script src="js/config.js?v=1.6.3"></script>
+<script src="js/api.js?v=1.6.3"></script>
+<script src="js/app.js?v=1.6.3"></script>
+<script src="js/arsip.js?v=1.6.3"></script>
+</body>
+</html>
