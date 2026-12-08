@@ -215,3 +215,7 @@ td select { min-width: 120px; }
 .klas-list { display: grid; gap: 8px; }
 .klas-list button { display: block; width: 100%; height: auto; text-align: left; padding: 10px 12px; line-height: 1.4; white-space: normal; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .klas-list button.on { border-color: #1F5BD1; background: #EEF4FF; box-shadow: 0 0 0 2px rgba(31, 91, 209, .15); }
+
+/* v1.2.4: nama pengguna login di sudut kiri atas, di bawah brand */
+.me-box.me-top { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.08); color: #fff; font-size: 13px; line-height: 1.4; }
+.me-box.me-top b { display: block; font-size: 14px; }
