@@ -86,18 +86,15 @@
     }
     return '<div class="table-wrap" style="margin-top:12px"><table><thead><tr>' +
       '<th>ID arsip</th><th>Debitur</th><th>Rekening</th><th>Pengajuan tertaut</th>' +
-      '<th class="num">Dokumen</th><th>Kelengkapan wajib</th><th>Diperbarui</th><th></th></tr></thead><tbody>' +
+      '<th class="num">Dokumen</th><th>Diperbarui</th><th></th></tr></thead><tbody>' +
       items.map(function (a) {
         const tautan = a.pengajuanId
           ? '<a href="#/pengajuan/' + enc(a.pengajuanId) + '">' + esc(a.pengajuanId) + '</a>'
           : '<span class="muted">Belum tertaut</span>';
-        const pct = a.wajibTotal ? Math.round(a.wajibTerisi / a.wajibTotal * 100) : 0;
         return '<tr><td class="num">' + esc(a.id) + '</td>' +
           '<td class="item-cell">' + esc(a.nama) + '<small>' + (a.jenis === 'BADAN_USAHA' ? 'Badan Usaha' : 'Perorangan') + '</small></td>' +
           '<td class="num">' + esc(a.rekening || '-') + '</td><td>' + tautan + '</td>' +
           '<td class="num">' + a.jumlahDokumen + '</td>' +
-          '<td><b class="num">' + a.wajibTerisi + ' / ' + a.wajibTotal + '</b>' +
-          '<div class="progress" style="min-width:90px"><i style="width:' + pct + '%"></i></div></td>' +
           '<td class="num">' + esc(a.diperbaruiAt || a.dibuatAt) + '</td>' +
           '<td><a class="btn sm" href="#/arsip/' + enc(a.id) + '">Buka</a></td></tr>';
       }).join('') + '</tbody></table></div>';
@@ -200,11 +197,6 @@
     const r = await API.panggil('arsipDetail', { id: id });
     if (!r.success) { $('#view').innerHTML = E.kosong(r.message); return; }
     S.data = r;
-    if (S.notifId !== id) {
-      S.notifId = id;
-      const n = kekuranganWajib().length;
-      if (n) E.toast('Dokumen wajib belum lengkap: ' + n + ' berkas.', 'warn');
-    }
     if (!r.jaminan.some(function (j) { return j.id === S.jaminanAktif; })) {
       S.jaminanAktif = r.jaminan[0] ? r.jaminan[0].id : '';
     }
@@ -241,15 +233,13 @@
     });
   }
 
+  // Hanya catatan pengembalian dari Direksi. Informasi kelengkapan dokumen tidak ditampilkan di menu ini.
   function bannerKurang() {
-    const k = kekuranganWajib(), p = S.data.pengajuan;
-    let html = '';
+    const p = S.data.pengajuan;
     if (p && p.adminStatus === 'REVISI') {
-      html += '<div class="note warn" style="margin-bottom:12px"><b>Dikembalikan oleh Direksi:</b> ' + esc(p.adminCatatan) + '</div>';
+      return '<div class="note warn" style="margin-bottom:12px"><b>Dikembalikan oleh Direksi:</b> ' + esc(p.adminCatatan) + '</div>';
     }
-    if (!k.length) return html + '<div class="note info" style="margin-bottom:12px">Seluruh dokumen wajib sudah diupload.</div>';
-    return html + '<div class="note warn" style="margin-bottom:12px"><b>Dokumen wajib belum lengkap (' + k.length + ' berkas)</b>' +
-      '<ul class="berkas-list" style="margin-top:6px">' + k.map(function (s) { return '<li><span>' + esc(s.nama) + '</span></li>'; }).join('') + '</ul></div>';
+    return '';
   }
 
   // Loan Admin meminta persetujuan Direksi beserta laporan kekurangan dokumen.
@@ -316,14 +306,8 @@
   function bagianDokumen() {
     const d = S.data, ubah = bisaUbah();
     const dokSlot = function (kode) { return d.dokumen.filter(function (x) { return x.slot === kode; }); };
-    const wajib = d.slot.filter(function (s) { return s.sifat === 'WAJIB'; });
-    const terisi = wajib.filter(function (s) { return dokSlot(s.kode).length > 0; }).length;
-    const pct = wajib.length ? Math.round(terisi / wajib.length * 100) : 0;
 
-    let html = '<h2 class="mt">Dokumen scan</h2>' +
-      '<div style="display:grid;gap:6px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px">' +
-      '<span>Kelengkapan dokumen wajib</span><b class="num">' + terisi + ' / ' + wajib.length + ' (' + pct + '%)</b></div>' +
-      '<div class="progress"><i style="width:' + pct + '%"></i></div></div>';
+    let html = '<h2 class="mt">Dokumen scan</h2>';
 
     if (ubah && d.jaminan.length > 1) {
       html += '<div class="field" style="margin-bottom:10px"><span>Upload untuk jaminan</span><select id="pilihJaminan">' +
@@ -335,10 +319,8 @@
 
     ['K1', 'K2', 'K3'].forEach(function (kat) {
       const slots = d.slot.filter(function (s) { return s.kat === kat; });
-      const wj = slots.filter(function (s) { return s.sifat === 'WAJIB'; });
-      const tj = wj.filter(function (s) { return dokSlot(s.kode).length > 0; }).length;
       html += '<details class="kat" open><summary><b>' + esc(d.kategori[kat]) + '</b>' +
-        '<span class="tag">' + tj + ' / ' + wj.length + ' wajib</span></summary><div class="kat-body">' +
+        '<span class="tag">' + slots.length + ' item</span></summary><div class="kat-body">' +
         slots.map(function (s) { return slotHtml(s, dokSlot(s.kode), ubah); }).join('') + '</div></details>';
     });
 
@@ -353,6 +335,7 @@
         '<span class="muted">Tambahkan dokumen di luar daftar standar.</span>' +
         '<button class="btn primary sm" id="btnTambahLain">+ Tambah Item Dokumen Lainnya</button></div>' : '') +
       (namaItems.length ? namaItems.map(function (n) { return itemLainHtml(n, custom[n], ubah); }).join('') : E.kosong('Belum ada dokumen tambahan.')) +
+      (ubah ? '<div style="display:flex;justify-content:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><button class="btn primary" id="btnSimpanLain">Simpan Dokumen Tambahan</button></div>' : '') +
       '</div></details>';
     return html;
   }
@@ -361,7 +344,7 @@
     const ada = files.length > 0;
     const status = ada
       ? '<span class="pill pill-ok">Sudah Diupload (' + files.length + ' berkas)</span>'
-      : '<span class="pill ' + (s.sifat === 'WAJIB' ? 'pill-bad' : 'pill-draft') + '">Belum Diupload</span>';
+      : '<span class="pill pill-draft">Belum Diupload</span>';
     return '<div class="slot-row"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">' +
       '<div class="slot-info"><b>' + esc(s.nama) + '</b><small>' + (s.sifat === 'WAJIB' ? 'Wajib' : 'Opsional') +
       (s.catatan ? ' · ' + esc(s.catatan) : '') + '</small></div>' + status + '</div>' +
@@ -557,7 +540,7 @@
     if (uj) { S.jEdit = uj.dataset.ubahJaminan; return renderKanan(); }
     if (t.closest('#btnBatalJaminan')) { S.jEdit = null; return renderKanan(); }
     if (t.closest('#btnSimpanJaminan')) return simpanJaminan();
-    if (t.closest('#btnTambahLain')) return tambahItemLain();
+    if (t.closest('#btnTambahLain') || t.closest('#btnSimpanLain')) return tambahItemLain();
     if (t.closest('#btnMintaDireksi')) return mintaDireksi();
   });
 
