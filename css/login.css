@@ -3,9 +3,9 @@
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Tata letak: gambar latar di kiri (±76% lebar), kartu masuk di kanan */
-.login { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 24%); background: #F3F6FC; z-index: 50; overflow: auto; }
+.login { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 24%); place-items: stretch; padding: 0; min-height: 0; background: #F3F6FC; z-index: 50; overflow: auto; }
 
-.login-hero { position: relative; min-height: 100vh; overflow: hidden; background: linear-gradient(135deg, #EAF2FF 0%, #D6E5FF 100%); }
+.login-hero { position: relative; min-height: 100vh; width: 100%; justify-self: stretch; overflow: hidden; background: linear-gradient(135deg, #EAF2FF 0%, #D6E5FF 100%); }
 
 /* Judul dan sub judul: posisi dasar pojok kiri atas, digeser manual dengan transform (px) dari menu admin */
 .login-judul { position: absolute; left: 56px; top: 48px; max-width: 60%; text-shadow: 0 1px 4px rgba(0,0,0,.25); }
