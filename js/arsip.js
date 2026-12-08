@@ -56,7 +56,7 @@
       '<p class="sub">' + (isAdmin()
         ? 'Input data debitur, data jaminan, dan dokumen scan.'
         : 'Mode pemeriksaan: lihat dan periksa dokumen (baca saja).') + '</p></div>' +
-      '<div class="actions">' + (isAdmin() ? '<a class="btn primary" href="#/arsip/baru">+ Arsip Debitur Baru</a>' : '') + '</div></div>' +
+      '<div class="actions">' + (isAdmin() ? '<a class="btn primary" href="#/arsip/baru">+ Tambah Arsip Debitur</a>' : '') + '</div></div>' +
       '<section class="card"><div class="filters">' +
       '<input id="aQ" placeholder="Cari nama debitur, rekening, PK, atau ID arsip…" value="' + esc(S.q) + '">' +
       '<button class="btn primary" id="aCari">Cari</button></div>' +
@@ -82,7 +82,7 @@
 
   function tabelList(items) {
     if (!items.length) {
-      return E.kosong('Belum ada arsip debitur.' + (isAdmin() ? ' Klik "+ Arsip Debitur Baru" untuk memulai.' : ''));
+      return E.kosong('Belum ada arsip debitur.' + (isAdmin() ? ' Klik "+ Tambah Arsip Debitur" untuk memulai.' : ''));
     }
     return '<div class="table-wrap" style="margin-top:12px"><table><thead><tr>' +
       '<th>ID arsip</th><th>Debitur</th><th>Rekening</th><th>Pengajuan tertaut</th>' +
@@ -166,22 +166,26 @@
   function viewBaru() {
     if (!isAdmin()) { $('#view').innerHTML = E.kosong('Hanya Loan Admin yang dapat membuat arsip baru.'); return; }
     $('#view').innerHTML =
-      '<div class="page-head"><div><h1>Arsip Debitur Baru</h1>' +
-      '<p class="sub">Data diinput oleh Loan Admin. Tautan ke pengajuan AO bersifat opsional.</p></div></div>' +
+      '<div class="page-head"><div><h1>Tambah Arsip Debitur</h1>' +
+      '<p class="sub">Data diinput oleh Loan Admin. Tautan ke pengajuan AO bersifat opsional.</p></div>' +
+      '<div class="actions"><a class="btn ghost" href="#/arsip">Batal</a><button class="btn primary" id="btnBuatArsipAtas">Simpan</button></div></div>' +
       '<section class="card" style="display:grid;gap:14px">' + formDebitur({}) +
       '<div class="actions" style="justify-content:flex-end"><a class="btn ghost" href="#/arsip">Batal</a>' +
-      '<button class="btn primary" id="btnBuatArsip">Simpan dan buka arsip</button></div></section>';
+      '<button class="btn primary" id="btnBuatArsip">Simpan</button></div></section>';
     pasangCocok();
-    $('#btnBuatArsip').onclick = async function () {
-      const v = bacaDebitur();
-      if (!v.namaDebitur) return E.toast('Nama debitur wajib diisi.', 'error');
-      E.loading(true);
-      const r = await API.panggil('arsipSimpan', v);
-      E.loading(false);
-      if (!r.success) return E.gagal(r);
-      E.toast('Arsip ' + r.id + ' dibuat.' + (r.tertaut ? ' Tertaut ke ' + r.tertaut + '.' : ''));
-      location.hash = '#/arsip/' + enc(r.id);
-    };
+    $('#btnBuatArsip').onclick = simpanArsipBaru;
+    $('#btnBuatArsipAtas').onclick = simpanArsipBaru;
+  }
+
+  async function simpanArsipBaru() {
+    const v = bacaDebitur();
+    if (!v.namaDebitur) return E.toast('Nama debitur wajib diisi.', 'error');
+    E.loading(true);
+    const r = await API.panggil('arsipSimpan', v);
+    E.loading(false);
+    if (!r.success) return E.gagal(r);
+    E.toast('Arsip ' + r.id + ' dibuat.' + (r.tertaut ? ' Tertaut ke ' + r.tertaut + '.' : ''));
+    location.hash = '#/arsip/' + enc(r.id);
   }
 
   // ---------- Detail arsip (split-screen) ----------
