@@ -589,6 +589,7 @@
     const tahap = p.tahap;
     let urut = ['DRAFT', 'ADMIN', 'LEGAL', 'DIREKSI', 'SIAP_AKAD'];
     if (st.me.role === 'LOAN_ADMIN') urut = urut.filter(function (t) { return t !== 'LEGAL'; });
+    if (st.me.role === 'AO') urut = urut.filter(function (t) { return t !== 'LEGAL'; });
     if (st.me.role === 'LEGAL') urut = urut.filter(function (t) { return t !== 'ADMIN'; });
     const idx = urut.indexOf(tahap);
     // Pemeriksaan Admin dianggap selesai hanya setelah Loan Admin menyerahkan ke Direksi.
@@ -810,7 +811,7 @@
       ['Jenis jaminan', JAMINAN_JENIS[j.jaminanJenis] || '-'], ['Nilai taksasi', j.jaminanNilai ? rp(j.jaminanNilai) : '-'],
       ['Keputusan legal pengikatan', label(p.keputusanPengikatan)], ['Keputusan legal klasifikasi', label(p.keputusanKlasifikasi)]
     ];
-    return laporanAdmin() + laporanKelengkapan() + '<dl class="ringkas">' + ringkas.map(function (x) {
+    return laporanAdmin() + (jalurDireksi() === 'legal' ? laporanKelengkapan() : '') + '<dl class="ringkas">' + ringkas.map(function (x) {
       return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>';
     }).join('') + '</dl>' +
       (st.det.aksi.setujuiDireksi
