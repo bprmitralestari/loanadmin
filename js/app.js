@@ -1283,17 +1283,20 @@
             return '<button data-k="' + k + '" class="' + (st.masterKelas === k ? 'on' : '') + '">' + esc(KELAS_IKAT[k]) + '</button>';
           }).join('') + '</div>'
           : '';
+        const adaStatusLegal = st.master === 'PENGIKATAN' || st.master === 'KLASIFIKASI';
         const baris = list.map(function (m) {
           return '<tr><td class="num">' + esc(m.kode) + '</td><td class="item-cell">' + esc(m.nama) + (m.kelas ? '<small>Kelas ' + esc(m.kelas) + '</small>' : '') + '</td>' +
             '<td class="muted">' + esc(m.sumber) + '</td>' +
             '<td><select data-sifat="' + esc(m.kode) + '"><option value="WAJIB"' + (m.sifat === 'WAJIB' ? ' selected' : '') + '>Wajib</option><option value="OPSIONAL"' + (m.sifat !== 'WAJIB' ? ' selected' : '') + '>Opsional</option></select></td>' +
-            '<td class="muted">' + esc(labelStatus(String(m.opsi || ''))) + '</td>' +
+            (adaStatusLegal ? '<td class="muted">' + esc(labelStatus(String(m.opsi || ''))) + '</td>' : '') +
             '<td><label><input type="checkbox" data-kode="' + esc(m.kode) + '"' + (m.aktif ? ' checked' : '') + ' style="width:18px;min-height:18px"></label></td>' +
             '<td><button class="btn sm danger" data-hapus-master="' + esc(m.kode) + '">Hapus</button></td></tr>';
         }).join('');
+        const kepala = '<th>Kode</th><th>Nama persyaratan</th><th>Sumber</th><th>Sifat</th>' + (adaStatusLegal ? '<th>Status legal</th>' : '') + '<th>Aktif</th><th>Hapus</th>';
+        const kolom = adaStatusLegal ? 7 : 6;
         $('#mWrap').innerHTML = segIkat + formMaster() +
-          '<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Nama persyaratan</th><th>Sumber</th><th>Sifat</th><th>Status legal</th><th>Aktif</th><th>Hapus</th></tr></thead><tbody>' +
-          (baris || '<tr><td colspan="7" class="muted">Belum ada persyaratan pada daftar ini.</td></tr>') + '</tbody></table></div>';
+          '<div class="table-wrap"><table><thead><tr>' + kepala + '</tr></thead><tbody>' +
+          (baris || '<tr><td colspan="' + kolom + '" class="muted">Belum ada persyaratan pada daftar ini.</td></tr>') + '</tbody></table></div>';
 
         document.querySelectorAll('#segKelasIkat button').forEach(function (b) {
           b.onclick = function () { st.masterKelas = b.dataset.k; gambar(); };
@@ -1861,25 +1864,34 @@
       const k = r.kop;
       const logo = r.logo || '';
       const ket = r.keterangan || { PUSAT: '', TEMBESI: '' };
-      const posisiOpsi = [['kiri', 'Kiri'], ['tengah', 'Tengah'], ['kanan', 'Kanan']].map(function (x) {
-        return '<option value="' + x[0] + '"' + (k.posisi === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
-      }).join('');
+      const POS_H = [['kiri', 'Kiri'], ['tengah', 'Tengah'], ['kanan', 'Kanan']];
+      const POS_V = [['atas', 'Atas'], ['tengah', 'Tengah (di samping teks)'], ['bawah', 'Bawah']];
+      const pilih = function (id, label, opsi, nilai) {
+        return '<label class="field"><span>' + esc(label) + '</span><select id="' + id + '">' + opsi.map(function (x) {
+          return '<option value="' + x[0] + '"' + (nilai === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>';
+        }).join('') + '</select></label>';
+      };
       const angkaIn = function (id, label, v, min, maks) {
         return '<label class="field"><span>' + esc(label) + ' (' + min + '–' + maks + ')</span><input id="' + id + '" type="number" min="' + min + '" max="' + maks + '" value="' + esc(v) + '"></label>';
       };
-      $('#view').innerHTML = '<div class="page-head"><div><h1>Kop Dokumen PDF</h1><p class="sub">Kop di bagian atas lembar PDF checklist kelengkapan dan hasil review legal. Garis kop selalu hitam. Posisi dan ukuran logo dapat diatur di bawah ini.</p></div></div>' +
+      $('#view').innerHTML = '<div class="page-head"><div><h1>Kop Dokumen PDF</h1><p class="sub">Kop di bagian atas lembar PDF checklist kelengkapan dan hasil review legal. Garis kop selalu hitam.</p></div></div>' +
         '<div class="grid-2">' +
         '<form class="card" id="formKop" style="display:grid;gap:14px"><h2>Teks kop</h2><div class="grid-form">' +
         '<label class="field full"><span>Nama organisasi</span><input id="kNama" maxlength="120" value="' + esc(k.namaOrg) + '"></label>' +
-        '<label class="field full"><span>Keterangan kop</span><input id="kSub" maxlength="120" value="' + esc(k.sub) + '"></label>' +
+        '<label class="field full"><span>Keterangan kop (dipakai bila kantor belum punya keterangan sendiri)</span><input id="kSub" maxlength="120" value="' + esc(k.sub) + '"></label>' +
         '<label class="field full"><span>Judul dokumen (checklist)</span><input id="kJudul" maxlength="160" value="' + esc(k.judul) + '"></label></div>' +
+        '<h2>Posisi teks</h2><div class="grid-form">' +
+        pilih('kPosNama', 'Posisi nama organisasi', POS_H, k.posNama) +
+        pilih('kPosSub', 'Posisi keterangan kop', POS_H, k.posSub) + '</div>' +
         '<h2>Posisi dan ukuran logo</h2><div class="grid-form">' +
-        '<label class="field"><span>Posisi logo di kop</span><select id="kPosisi">' + posisiOpsi + '</select></label>' +
+        pilih('kPosLogoH', 'Logo ke kiri, tengah, atau kanan', POS_H, k.posLogoH) +
+        pilih('kPosLogoV', 'Logo ke atas, tengah, atau bawah', POS_V, k.posLogoV) +
         '<label class="field"><span>Warna teks kop</span><input id="kWarna" type="color" value="' + esc(k.warna) + '"></label>' +
         angkaIn('kLogo', 'Tinggi logo (px)', k.logo, 24, 120) +
         angkaIn('kUkNama', 'Ukuran nama organisasi (pt)', k.ukNama, 9, 28) +
         angkaIn('kUkSub', 'Ukuran keterangan kop (pt)', k.ukSub, 7, 18) +
         angkaIn('kUkJudul', 'Ukuran judul dokumen (pt)', k.ukJudul, 8, 24) + '</div>' +
+        '<p class="muted">Logo di samping teks (Tengah): logo di kiri teks, atau di kanan teks bila posisi logo horizontal Kanan.</p>' +
         '<div class="actions" style="justify-content:flex-end"><button class="btn primary" type="submit">Simpan kop</button></div></form>' +
         '<section class="card" style="display:grid;gap:12px"><h2>Logo</h2>' +
         '<div class="slot">' + (logo ? '<img alt="Logo kop" src="' + logo + '" style="max-height:90px;max-width:100%">' : '<span class="muted">Belum ada logo.</span>') + '</div>' +
@@ -1887,31 +1899,40 @@
         (logo ? '<button class="btn danger" id="btnHapusLogoKop">Hapus logo</button>' : '') + '</div>' +
         '<p class="muted">PNG, JPG, atau WEBP, maksimal 1 MB. Gambar besar dikecilkan otomatis.</p></section></div>' +
         '<section class="card" style="margin-top:16px"><h2>Pratinjau kop</h2>' +
-        '<div id="kPratinjau" style="border:1px solid var(--line);padding:18px;border-radius:12px;background:#fff;color:#000"></div></section>' +
+        '<div id="kPratinjau" style="border:1px solid var(--line);padding:18px;border-radius:12px;background:#fff;color:#000"></div>' +
+        '<p class="muted" style="margin-top:8px">Pratinjau memakai keterangan kop. Di PDF, keterangan kantor pengajuan menggantikan baris keterangan kop.</p></section>' +
         '<section class="card" style="margin-top:16px"><h2>Keterangan per kantor</h2>' +
-        '<p class="muted">Keterangan tampil pada detail pengajuan dan di bagian bawah lembar PDF untuk pengajuan dari kantor yang bersangkutan. Pengguna di kantor lain tidak melihat keterangan ini.</p>' +
+        '<p class="muted">Tampil di bawah nama organisasi pada kop PDF untuk pengajuan dari kantor tersebut, menggantikan keterangan kop. Bila kosong, keterangan kop yang dipakai.</p>' +
         '<form id="formKet" style="display:grid;gap:12px">' +
-        '<label class="field"><span>Keterangan untuk Kantor Pusat</span><textarea id="kKetPusat" maxlength="500">' + esc(ket.PUSAT) + '</textarea></label>' +
-        '<label class="field"><span>Keterangan untuk Kantor Cabang Tembesi</span><textarea id="kKetTembesi" maxlength="500">' + esc(ket.TEMBESI) + '</textarea></label>' +
+        '<label class="field"><span>Kantor Pusat</span><textarea id="kKetPusat" maxlength="500">' + esc(ket.PUSAT) + '</textarea></label>' +
+        '<label class="field"><span>Kantor Cabang Tembesi</span><textarea id="kKetTembesi" maxlength="500">' + esc(ket.TEMBESI) + '</textarea></label>' +
         '<div class="actions" style="justify-content:flex-end"><button class="btn primary" type="submit">Simpan keterangan</button></div></form></section>';
 
+      // Pratinjau: meniru susunan kop PDF (kopHtml_ di backend).
+      const rata = function (p) { return p === 'kanan' ? 'right' : (p === 'tengah' ? 'center' : 'left'); };
       const pratinjau = function () {
         const v = function (id) { const el = $('#' + id); return el ? el.value : ''; };
-        const posisi = v('kPosisi'), warna = v('kWarna') || '#000000';
-        const imgH = Number(v('kLogo')) || 56;
-        const garis = '#000';
-        const gambar = logo ? '<img src="' + logo + '" alt="" style="height:' + imgH + 'px;display:block;margin:0 auto 6px">' : '';
-        const teks = '<div style="font-weight:700;color:' + esc(warna) + ';font-size:' + (Number(v('kUkNama')) || 16) + 'px">' + esc(v('kNama')) + '</div>' +
-          '<div style="font-size:' + (Number(v('kUkSub')) || 10) + 'px">' + esc(v('kSub')) + '</div>';
-        const kop = posisi === 'tengah'
-          ? '<div style="text-align:center;border-bottom:3px solid ' + garis + ';padding-bottom:8px">' + gambar + teks + '</div>'
-          : '<div style="display:flex;align-items:center;gap:12px;justify-content:' + (posisi === 'kanan' ? 'flex-end' : 'flex-start') + ';border-bottom:3px solid ' + garis + ';padding-bottom:8px">' +
-            (posisi === 'kiri' && logo ? '<img src="' + logo + '" alt="" style="height:' + imgH + 'px">' : '') +
-            '<div style="text-align:' + (posisi === 'kanan' ? 'right' : 'left') + '">' + teks + '</div>' +
-            (posisi === 'kanan' && logo ? '<img src="' + logo + '" alt="" style="height:' + imgH + 'px">' : '') + '</div>';
-        $('#kPratinjau').innerHTML = kop + '<div style="text-align:center;font-weight:700;margin-top:12px;font-size:' + (Number(v('kUkJudul')) || 13) + 'px">' + esc(v('kJudul')) + '</div>';
+        const warna = v('kWarna') || '#000000';
+        const tinggi = Number(v('kLogo')) || 56;
+        const gambar = logo ? '<img src="' + logo + '" alt="" style="height:' + tinggi + 'px">' : '';
+        const teks = '<div style="font-weight:700;color:' + esc(warna) + ';font-size:' + (Number(v('kUkNama')) || 16) + 'px;text-align:' + rata(v('kPosNama')) + '">' + esc(v('kNama')) + '</div>' +
+          '<div style="font-size:' + (Number(v('kUkSub')) || 10) + 'px;text-align:' + rata(v('kPosSub')) + '">' + esc(v('kSub')) + '</div>';
+        let isi;
+        if (v('kPosLogoV') === 'tengah') {
+          const sel = gambar ? '<div style="flex:0 0 auto">' + gambar + '</div>' : '';
+          const box = '<div style="flex:1">' + teks + '</div>';
+          isi = '<div style="display:flex;align-items:center;gap:12px">' + (v('kPosLogoH') === 'kanan' ? box + sel : sel + box) + '</div>';
+        } else {
+          const blok = gambar ? '<div style="text-align:' + rata(v('kPosLogoH')) + ';margin:4px 0">' + gambar + '</div>' : '';
+          isi = v('kPosLogoV') === 'atas' ? blok + teks : teks + blok;
+        }
+        $('#kPratinjau').innerHTML = '<div style="border-bottom:3px solid #000;padding-bottom:8px">' + isi + '</div>' +
+          '<div style="text-align:center;font-weight:700;margin-top:12px;font-size:' + (Number(v('kUkJudul')) || 13) + 'px">' + esc(v('kJudul')) + '</div>';
       };
-      ['kNama', 'kSub', 'kJudul', 'kPosisi', 'kWarna', 'kUkNama', 'kUkSub', 'kUkJudul', 'kLogo'].forEach(function (id) { $('#' + id).addEventListener('input', pratinjau); });
+      ['kNama', 'kSub', 'kJudul', 'kPosNama', 'kPosSub', 'kPosLogoH', 'kPosLogoV', 'kWarna', 'kUkNama', 'kUkSub', 'kUkJudul', 'kLogo'].forEach(function (id) {
+        $('#' + id).addEventListener('input', pratinjau);
+        $('#' + id).addEventListener('change', pratinjau);
+      });
       pratinjau();
 
       $('#formKop').onsubmit = async function (e) {
@@ -1919,7 +1940,9 @@
         loading(true);
         const x = await API.panggil('saveKopPdf', {
           namaOrg: $('#kNama').value, sub: $('#kSub').value, judul: $('#kJudul').value,
-          posisi: $('#kPosisi').value, warna: $('#kWarna').value,
+          posNama: $('#kPosNama').value, posSub: $('#kPosSub').value,
+          posLogoH: $('#kPosLogoH').value, posLogoV: $('#kPosLogoV').value,
+          warna: $('#kWarna').value,
           ukNama: $('#kUkNama').value, ukSub: $('#kUkSub').value, ukJudul: $('#kUkJudul').value, logoTinggi: $('#kLogo').value
         });
         loading(false);
