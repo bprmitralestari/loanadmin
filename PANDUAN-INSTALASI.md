@@ -75,3 +75,10 @@ Sheet arsip (ArsipDebitur, DataJaminan, DokumenScan) kini dibuat otomatis bila b
 - Sandi disimpan sebagai hash dengan garam acak. Sandi tidak pernah disimpan dalam bentuk teks biasa.
 - Sesi berlaku 8 jam. Sesi dicabut saat sandi diganti, akun dinonaktifkan, atau sandi direset.
 - Setiap perubahan tercatat di sheet `LogAktivitas`.
+
+## F. Pembaruan ke versi 1.2.7
+
+1. Backend: tempel ulang seluruh berkas `.gs` dari folder `backend/`, lalu Deploy → **Kelola deployment** → ikon pensil → **Versi: Versi baru** → Deploy. Alamat `/exec` tetap sama.
+2. Tidak perlu menjalankan fungsi migrasi. Tidak ada kolom baru di sheet.
+3. Frontend: salin isi folder `frontend/` ke repository (kecuali `js/config.js` yang sudah berisi alamat `/exec` Anda), lalu `git add .` → `git commit` → `git push`. Tekan Ctrl+Shift+R bila tampilan belum berubah.
+4. Di menu Administrator: **Pengaturan Master** untuk kode persyaratan baru, **Kop Dokumen PDF** untuk posisi dan ukuran logo serta keterangan per kantor.
