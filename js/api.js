@@ -16,16 +16,16 @@
 
   // Sesi (token) tetap di localStorage agar tetap masuk saat tab baru dibuka.
   function bacaSesi() {
-    try { return JSON.parse(localStorage.getItem(TOKEN_KEY)) || null; } catch (e) { return null; }
+    try { return JSON.parse(sessionStorage.getItem(TOKEN_KEY)) || null; } catch (e) { return null; }
   }
   function token() { const s = bacaSesi(); return s && s.token ? s.token : ''; }
-  function setSesi(t, exp) { localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: t, exp: exp })); }
-  function hapusSesi() { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(ME_KEY); bersihSwr(); }
+  function setSesi(t, exp) { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: t, exp: exp })); }
+  function hapusSesi() { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(ME_KEY); bersihSwr(); }
   function punyaSesi() { const s = bacaSesi(); return !!(s && s.token && s.exp > Date.now() + 30000); }
 
   // Data profil pengguna disimpan agar layar utama bisa tampil seketika saat halaman dimuat ulang.
-  function simpanMe(me) { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch (e) { /* abaikan */ } }
-  function bacaMe() { try { return JSON.parse(localStorage.getItem(ME_KEY)) || null; } catch (e) { return null; } }
+  function simpanMe(me) { try { sessionStorage.setItem(ME_KEY, JSON.stringify(me)); } catch (e) { /* abaikan */ } }
+  function bacaMe() { try { return JSON.parse(sessionStorage.getItem(ME_KEY)) || null; } catch (e) { return null; } }
 
   function swrKunci(aksi, data) { return SWR_PREFIX + aksi + JSON.stringify(data || {}); }
   function bersihSwr() {
@@ -101,7 +101,18 @@
     });
   }
 
+  // Ambil lebih dulu data daftar (tanpa menunggu tampilan). Dilewati bila masih segar.
+  function prefetch(daftar) {
+    daftar.forEach(function (c) {
+      let lokal = null;
+      try { lokal = JSON.parse(sessionStorage.getItem(swrKunci(c[0], c[1]))); } catch (e) { lokal = null; }
+      if (lokal && Date.now() - lokal.at < 30000) return;
+      panggil(c[0], c[1]).then(function (res) { isiSwr(c[0], c[1], res); }).catch(function () { /* abaikan */ });
+    });
+  }
+
   window.API = {
+    prefetch: prefetch,
     panggil: panggil,
     swr: swr,
     setSesi: setSesi,
