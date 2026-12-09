@@ -219,3 +219,7 @@ td select { min-width: 120px; }
 /* v1.2.4: nama pengguna login di sudut kiri atas, di bawah brand */
 .me-box.me-top { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.08); color: #fff; font-size: 13px; line-height: 1.4; }
 .me-box.me-top b { display: block; font-size: 14px; }
+
+/* v1.2.6: pilihan sumber (boleh lebih dari satu) */
+.chk-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.chk-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
