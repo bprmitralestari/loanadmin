@@ -70,15 +70,14 @@
   }
 
   async function muatList() {
-    const r = await API.panggil('arsipDaftar', { q: S.q, halaman: S.halaman });
-    if (!r.success) return E.gagal(r);
-    $('#aTbl').innerHTML = tabelList(r.items) +
+    API.swr('arsipDaftar', { q: S.q, halaman: S.halaman }, 30000, function (r) { if (!r.success) return; (function (r) {    $('#aTbl').innerHTML = tabelList(r.items) +
       '<div class="pager"><span>' + r.total + ' arsip · halaman ' + r.halaman + ' dari ' + r.halamanTotal + '</span>' +
       '<span class="actions"><button class="btn sm" id="aPrev"' + (r.halaman <= 1 ? ' disabled' : '') + '>‹ Sebelumnya</button>' +
       '<button class="btn sm" id="aNext"' + (r.halaman >= r.halamanTotal ? ' disabled' : '') + '>Berikutnya ›</button></span></div>';
     const p = $('#aPrev'), n = $('#aNext');
     if (p) p.onclick = function () { S.halaman--; muatList(); };
-    if (n) n.onclick = function () { S.halaman++; muatList(); };
+    if (n) n.onclick = function () { S.halaman++; muatList(); };})(r); }).then(function (r) { if (!r.success) return E.gagal(r); });
+
   }
 
   function tabelList(items) {

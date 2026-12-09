@@ -205,7 +205,7 @@
     const sandi = $('#loginSandi').value;
     btn.disabled = true;
     loading(true);
-    const r = await API.panggil('login', { username: $('#loginNama').value.trim(), password: sandi });
+    const r = await API.panggil('login', { username: $('#loginNama').value.trim(), password: sandi }, { sesudah: [['dashboard', {}]] });
     loading(false);
     btn.disabled = false;
     if (!r.success) { $('#loginMsg').textContent = r.message; return; }
@@ -213,6 +213,7 @@
     else localStorage.removeItem('elaon.ingat');
     API.setSesi(r.token, r.exp);
     st.me = r.me;
+    API.simpanMe(r.me);
     $('#loginSandi').value = '';
     $('#loginMsg').textContent = '';
     if (st.me.wajibGanti) return gantiSandiWajib(sandi);
@@ -264,6 +265,17 @@
 
   async function boot() {
     if (!API.punyaSesi()) return tampilkanLogin('');
+    const tersimpan = API.bacaMe();
+    if (tersimpan && !tersimpan.wajibGanti) {
+      // Layar utama tampil seketika; sesi diverifikasi di latar.
+      st.me = tersimpan;
+      masuk();
+      API.panggil('me').then(function (r) {
+        if (r.success) { st.me = r.me; API.simpanMe(r.me); pasangShell(); return; }
+        if (r.code === 401 || r.code === 403) { API.hapusSesi(); tampilkanLogin(r.message || ''); }
+      }).catch(function () { /* jaringan gagal: tetap di layar, dicoba lagi saat navigasi */ });
+      return;
+    }
     loading(true);
     const r = await API.panggil('me');
     loading(false);
@@ -272,6 +284,7 @@
       return tampilkanLogin(r.code === 401 || r.code === 403 ? r.message : '');
     }
     st.me = r.me;
+    API.simpanMe(r.me);
     if (st.me.wajibGanti) return gantiSandiWajib('');
     masuk();
   }
@@ -447,16 +460,15 @@
   }
 
   async function muatDaftar() {
-    const res = await API.panggil('listPengajuan', Object.assign({}, st.filter, { halaman: st.halaman }));
-    if (!res.success) return gagal(res);
-    $('#totalTxt').textContent = res.total + ' pengajuan';
+    API.swr('listPengajuan', Object.assign({}, st.filter, { halaman: st.halaman }), 30000, function (res) { if (!res.success) return; (function (res) {    $('#totalTxt').textContent = res.total + ' pengajuan';
     $('#tblWrap').innerHTML = tabelRingkas(res.items, false, st.me.role === 'ADMINISTRATOR');
     $('#pager').innerHTML = '<span>Halaman ' + res.halaman + ' dari ' + res.halamanTotal + '</span><span class="actions">' +
       '<button class="btn sm" id="pPrev"' + (res.halaman <= 1 ? ' disabled' : '') + '>‹ Sebelumnya</button>' +
       '<button class="btn sm" id="pNext"' + (res.halaman >= res.halamanTotal ? ' disabled' : '') + '>Berikutnya ›</button></span>';
     const prev = $('#pPrev'), next = $('#pNext');
     if (prev) prev.onclick = function () { st.halaman--; muatDaftar(); };
-    if (next) next.onclick = function () { st.halaman++; muatDaftar(); };
+    if (next) next.onclick = function () { st.halaman++; muatDaftar(); };})(res); }).then(function (res) { if (!res.success) return gagal(res); });
+
   }
 
   // ---------- Dokumen checklist (AO): kelengkapan yang dikirim ke Loan Admin ----------
@@ -504,9 +516,7 @@
 
   async function viewChecklistDaftar() {
     $('#view').innerHTML = skeleton('Dokumen Checklist');
-    const r = await API.panggil('listPengajuan', { grup: 'AO_DRAFT', halaman: 1 });
-    if (!r.success) return gagal(r);
-    const baris = r.items.map(function (p) {
+    API.swr('listPengajuan', { grup: 'AO_DRAFT', halaman: 1 }, 30000, function (r) { if (!r.success) return; (function (r) {    const baris = r.items.map(function (p) {
       return '<tr><td><b>' + esc(p.id) + '</b></td><td>' + esc(p.nama) + (p.revisi ? ' <span class="pill pill-revisi">* Revisi</span>' : '') + '</td>' +
         '<td><span class="tag">' + esc(p.jenisKredit) + '</span></td><td class="r">' + rp(p.plafond) + '</td>' +
         '<td class="num">' + esc(p.hari) + ' hari</td>' +
@@ -517,7 +527,8 @@
       '<section class="card"><div class="card-h"><h2>Pengajuan yang belum dikirim</h2><span class="tag">' + r.total + ' pengajuan</span></div>' +
       (r.items.length
         ? '<div class="table-wrap"><table><thead><tr><th>No. Pengajuan</th><th>Debitur</th><th>Fasilitas</th><th class="r">Plafond</th><th>Sejak</th><th></th></tr></thead><tbody>' + baris + '</tbody></table></div>'
-        : kosong('Belum ada checklist yang perlu dikirim. Buat pengajuan baru terlebih dahulu.')) + '</section>';
+        : kosong('Belum ada checklist yang perlu dikirim. Buat pengajuan baru terlebih dahulu.')) + '</section>';})(r); }).then(function (r) { if (!r.success) return gagal(r); });
+
   }
 
   // ---------- Pengajuan baru (AO) ----------
@@ -647,9 +658,9 @@
     if (a.isiCekAdmin) tombol.push('<button class="btn" data-aksi="simpanCek">Simpan Checklist</button>');
     if (a.kirimDireksi && wajibOk('cekAdmin')) tombol.push('<button class="btn primary" data-aksi="kirimDireksi">Kirim ke Direksi</button>');
     if (a.reviewLegal && p.keputusanPengikatan === 'SESUAI' && p.keputusanKlasifikasi === 'SESUAI') tombol.push('<button class="btn primary" data-aksi="legalKirim">Kirim Hasil Legal ke Direksi</button>');
-    if (a.setujuiDireksi && jalurDireksi() === 'legal') tombol.push('<button class="btn primary" data-aksi="maju">Setujui & Siap Akad</button>');
+    if (a.setujuiLegal) tombol.push('<button class="btn danger" data-aksi="legal_tolak">Tolak Permohonan</button>', '<button class="btn primary" data-aksi="legal_setuju">Setujui Permohonan</button>');
     if (a.siapAkad) tombol.push('<button class="btn primary" data-aksi="siapAkad">Setujui & Siap Akad</button>');
-    if (a.setujuiAdmin && jalurDireksi() === 'admin') tombol.push('<button class="btn danger" data-aksi="admin_revisi">Kembalikan ke Loan Admin</button>', '<button class="btn primary" data-aksi="admin_setuju">Setujui Permohonan Loan Admin</button>');
+    if (a.setujuiAdmin && jalurDireksi() === 'admin') tombol.push('<button class="btn danger" data-aksi="admin_revisi">Tolak Permohonan</button>', '<button class="btn primary" data-aksi="admin_setuju">Setujui Permohonan Loan Admin</button>');
     if (st.me.role === 'LEGAL') tombol.push('<button class="btn" data-aksi="pdf" data-bagian="LEGAL">Unduh PDF Hasil Legal</button>');
     else if (st.me.role === 'DIREKSI') tombol.push('<button class="btn" data-aksi="pdf" data-bagian="' + (jalurDireksi() === 'legal' ? 'LEGAL' : 'ADMIN') + '">Unduh PDF</button>');
     else tombol.push('<button class="btn" data-aksi="pdf" data-bagian="ADMIN">Unduh PDF</button>');
@@ -662,6 +673,7 @@
       '<div class="dock">' + tombol.filter(function (t, i, arr) { return arr.indexOf(t) === i; }).join('') + '</div></div>' +
       stepper(p) +
       (p.revisi && p.catatanRevisi ? '<div class="note warn"><b>Catatan revisi:</b> ' + esc(p.catatanRevisi) + '</div>' : '') +
+      (p.legalStatus === 'REVISI' && p.legalCatatan ? '<div class="note warn"><b>Catatan Direksi (legal):</b> ' + esc(p.legalCatatan) + '</div>' : '') +
       '<div class="split"' + (TANPA_PANEL.indexOf(st.me.role) >= 0 ? ' style="grid-template-columns:1fr"' : '') + '>' +
       (TANPA_PANEL.indexOf(st.me.role) >= 0 ? '' : '<section class="card" id="panelDokumen"></section>') +
       '<section class="card"><div class="seg" role="tablist" id="tabs">' + tabs.map(function (t) {
@@ -883,12 +895,25 @@
         '<option value="TIDAK_LENGKAP"' + (n === 'TIDAK_LENGKAP' ? ' selected' : '') + '>Tidak lengkap</option>' +
         '</select>';
     };
+    // Item SHM pada pengikatan HT: nama notaris diisi manual di bawah teksnya dan disimpan di kolom catatan.
+    const notarisItem = function (it) { return kunci.indexOf('PENGIKATAN|') === 0 && /lokasi objek SHM/i.test(it.nama); };
     return '<div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Persyaratan</th><th>Sumber</th><th>Status legal</th><th>Catatan</th></tr></thead><tbody>' +
       list.map(function (it) {
         const v = nilai(it);
-        return '<tr data-row="' + esc(it.kode) + '"><td class="item-cell">' + esc(it.nama) + '</td><td class="muted">' + esc(it.sumber) + '</td>' +
-          '<td>' + (legal ? pilih(it) : esc(STATUS_LEGAL_LABEL[it.statusLegal] || it.statusLegal || '-')) + '</td>' +
-          '<td>' + (legal ? '<textarea class="catatan-box" data-kode="' + esc(it.kode) + '" data-f="catatan" maxlength="300">' + esc(v.catatan) + '</textarea>' : esc(it.catatan || '-')) + '</td></tr>';
+        const notaris = notarisItem(it);
+        const inputNotaris = notaris
+          ? '<div style="margin-top:8px"><label class="field" style="gap:4px"><span>Nama notaris</span>' +
+            (legal
+              ? '<input type="text" data-kode="' + esc(it.kode) + '" data-f="catatan" maxlength="120" value="' + esc(v.catatan) + '" placeholder="Ketik nama notaris">'
+              : '<b>' + esc(it.catatan || '-') + '</b>') +
+            '</label></div>'
+          : '';
+        const sel = (legal ? pilih(it) : esc(STATUS_LEGAL_LABEL[it.statusLegal] || it.statusLegal || '-'));
+        let catatanCell;
+        if (notaris) catatanCell = '<span class="muted">Nama notaris diisi di bawah teks item</span>';
+        else catatanCell = legal ? '<textarea class="catatan-box" data-kode="' + esc(it.kode) + '" data-f="catatan" maxlength="300">' + esc(v.catatan) + '</textarea>' : esc(it.catatan || '-');
+        return '<tr data-row="' + esc(it.kode) + '"><td class="item-cell">' + esc(it.nama) + inputNotaris + '</td><td class="muted">' + esc(it.sumber) + '</td>' +
+          '<td>' + sel + '</td><td>' + catatanCell + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -1000,6 +1025,22 @@
       loading(false);
       if (!r.success) return gagal(r);
       toast(aksi === 'admin_setuju' ? 'Permohonan Loan Admin disetujui.' : 'Permohonan dikembalikan ke Loan Admin.', aksi === 'admin_setuju' ? 'ok' : 'warn');
+      return viewDetail(st.detId);
+    }
+    if (aksi === 'legal_setuju' || aksi === 'legal_tolak') {
+      let catatan = '';
+      if (aksi === 'legal_tolak') {
+        catatan = await tanyaTeks('Tolak permohonan legal', 'Tulis alasan penolakan dan bagian yang harus diperbaiki Bagian Legal');
+        if (!catatan) return;
+      } else {
+        const ok = await tanyaYa('Setujui permohonan legal', 'Hasil review pengikatan dan klasifikasi akan disetujui. Tindakan ini dicatat di Log Aktivitas.');
+        if (!ok) return;
+      }
+      loading(true);
+      const r = await API.panggil('legalPutusanDireksi', { id: st.detId, aksi: aksi === 'legal_setuju' ? 'SETUJUI' : 'TOLAK', catatan: catatan });
+      loading(false);
+      if (!r.success) return gagal(r);
+      toast(aksi === 'legal_setuju' ? 'Permohonan legal disetujui.' : 'Permohonan dikembalikan ke Bagian Legal.', aksi === 'legal_setuju' ? 'ok' : 'warn');
       return viewDetail(st.detId);
     }
     if (aksi === 'kirimDireksi') {
@@ -1627,10 +1668,9 @@
   async function viewLegal() {
     if (st.me.role !== 'LEGAL') { $('#view').innerHTML = kosong('Halaman ini hanya untuk Bagian Legal.'); return; }
     $('#view').innerHTML = skeleton('Review Legal');
-    const res = await API.panggil('listPengajuan', { grup: 'LEGAL', halaman: 1 });
-    if (!res.success) return gagal(res);
-    $('#view').innerHTML = '<div class="page-head"><div><h1>Review Legal</h1><p class="sub">Pengajuan baru dari Account Officer yang menunggu hasil review pengikatan jaminan dan klasifikasi nasabah. Isi pada halaman detail, lalu kirim ke Direksi.</p></div></div>' +
-      '<section class="card"><div class="card-h"><h2>Daftar pengajuan</h2><span class="tag">' + res.total + ' pengajuan</span></div>' + tabelRingkas(res.items, true) + '</section>';
+    API.swr('listPengajuan', { grup: 'LEGAL', halaman: 1 }, 30000, function (res) { if (!res.success) return; (function (res) {    $('#view').innerHTML = '<div class="page-head"><div><h1>Review Legal</h1><p class="sub">Pengajuan baru dari Account Officer yang menunggu hasil review pengikatan jaminan dan klasifikasi nasabah. Isi pada halaman detail, lalu kirim ke Direksi.</p></div></div>' +
+      '<section class="card"><div class="card-h"><h2>Daftar pengajuan</h2><span class="tag">' + res.total + ' pengajuan</span></div>' + tabelRingkas(res.items, true) + '</section>';})(res); }).then(function (res) { if (!res.success) return gagal(res); });
+
   }
 
   // ---------- Daftar persetujuan (Direksi): hanya pengajuan yang menunggu keputusan Direksi ----------

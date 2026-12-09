@@ -1,34 +1,50 @@
 /*
  * api.js — komunikasi ke Google Apps Script.
- * POST JSON dengan Content-Type text/plain (menghindari preflight CORS), cache SWR di localStorage,
+ * POST JSON dengan Content-Type text/plain (menghindari preflight CORS), cache SWR (sessionStorage per tab),
  * dedupe permintaan baca yang sama, dan pengukur waktu (Perf) untuk memantau kecepatan.
+ * Setiap tulis membersihkan cache tampilan; data baca yang basi tidak pernah tampil setelah user menyimpan.
  */
 (function () {
   'use strict';
   const TOKEN_KEY = 'elaon.token';
+  const ME_KEY = 'elaon.me';
   const SWR_PREFIX = 'elaon.swr.';
-  const BACA = /^(config|me|loginContent|listPengguna|dashboard|listPengajuan|getPengajuan|fileDokumen|getMaster|dataJaminan|laporan|activityLog|exportCsv|pdfPengajuan|batch|arsipDaftar|arsipDetail|arsipCocok)$/;
+  const BACA = /^(config|me|loginContent|listPengguna|dashboard|listPengajuan|getPengajuan|fileDokumen|getMaster|dataJaminan|laporan|activityLog|exportCsv|pdfPengajuan|batch|arsipDaftar|arsipDetail|arsipCocok|getKopPdf)$/;
   const inflight = {};
   const perf = [];
   let epochTulis = 0;
 
-  // Sesi disimpan di localStorage bersama masa berlakunya.
+  // Sesi (token) tetap di localStorage agar tetap masuk saat tab baru dibuka.
   function bacaSesi() {
     try { return JSON.parse(localStorage.getItem(TOKEN_KEY)) || null; } catch (e) { return null; }
   }
   function token() { const s = bacaSesi(); return s && s.token ? s.token : ''; }
   function setSesi(t, exp) { localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: t, exp: exp })); }
-  function hapusSesi() { localStorage.removeItem(TOKEN_KEY); }
+  function hapusSesi() { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(ME_KEY); bersihSwr(); }
   function punyaSesi() { const s = bacaSesi(); return !!(s && s.token && s.exp > Date.now() + 30000); }
 
-  async function kirim(aksi, data) {
+  // Data profil pengguna disimpan agar layar utama bisa tampil seketika saat halaman dimuat ulang.
+  function simpanMe(me) { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch (e) { /* abaikan */ } }
+  function bacaMe() { try { return JSON.parse(localStorage.getItem(ME_KEY)) || null; } catch (e) { return null; } }
+
+  function swrKunci(aksi, data) { return SWR_PREFIX + aksi + JSON.stringify(data || {}); }
+  function bersihSwr() {
+    try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf(SWR_PREFIX) === 0) sessionStorage.removeItem(k); }); } catch (e) { /* abaikan */ }
+  }
+  function isiSwr(aksi, data, res) {
+    try { if (res && res.success) sessionStorage.setItem(swrKunci(aksi, data), JSON.stringify({ at: Date.now(), res: res })); } catch (e) { /* kuota penuh: abaikan */ }
+  }
+
+  async function kirim(aksi, data, sesudah) {
     const t0 = performance.now();
     let res;
     try {
+      const body = { action: aksi, data: data || {}, token: token() };
+      if (sesudah) body.sesudah = sesudah;
       const r = await fetch(window.APP_CONFIG.GAS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: aksi, data: data || {}, token: token() })
+        body: JSON.stringify(body)
       });
       res = await r.json();
     } catch (e) {
@@ -39,12 +55,25 @@
     return res;
   }
 
-  // Baca: identik dan sedang berjalan → menumpang. Tulis: menaikkan epoch agar baca berikutnya tidak basi.
-  function panggil(aksi, data) {
-    if (!BACA.test(aksi)) { epochTulis++; return kirim(aksi, data); }
+  function isiSesudah(daftar, res) {
+    if (!daftar || !res || !res.sesudah) return;
+    daftar.forEach(function (c, i) { isiSwr(c[0], c[1], res.sesudah[i]); });
+  }
+
+  // Baca: identik dan sedang berjalan → menumpang. Tulis: menaikkan epoch dan membersihkan cache tampilan.
+  function panggil(aksi, data, opsi) {
+    const sesudah = opsi && opsi.sesudah;
+    if (!BACA.test(aksi)) {
+      epochTulis++;
+      return kirim(aksi, data, sesudah).then(function (res) {
+        if (res.success) bersihSwr();
+        isiSesudah(sesudah, res);
+        return res;
+      });
+    }
     const kunci = epochTulis + '|' + aksi + '|' + JSON.stringify(data || {});
     if (inflight[kunci]) return inflight[kunci];
-    const p = kirim(aksi, data).finally(function () { delete inflight[kunci]; });
+    const p = kirim(aksi, data, sesudah).finally(function () { delete inflight[kunci]; });
     inflight[kunci] = p;
     return p;
   }
@@ -57,15 +86,15 @@
 
   // SWR: tampilkan data lokal segera, lalu segarkan dari server bila sudah lewat ttlMs.
   function swr(aksi, data, ttlMs, onData) {
-    const kunci = SWR_PREFIX + aksi + JSON.stringify(data || {});
+    const kunci = swrKunci(aksi, data);
     let lokal = null;
-    try { lokal = JSON.parse(localStorage.getItem(kunci)); } catch (e) { lokal = null; }
+    try { lokal = JSON.parse(sessionStorage.getItem(kunci)); } catch (e) { lokal = null; }
     if (lokal && lokal.res) onData(lokal.res, true);
     if (lokal && lokal.res && Date.now() - lokal.at < ttlMs) return Promise.resolve(lokal.res);
     return panggil(aksi, data).then(function (res) {
       if (res.success) {
-        const berubah = !lokal || bandingkan(lokal.res) !== bandingkan(res);
-        try { localStorage.setItem(kunci, JSON.stringify({ at: Date.now(), res: res })); } catch (e) { /* kuota penuh: abaikan */ }
+        const berubah = !(lokal && lokal.res) || bandingkan(lokal.res) !== bandingkan(res);
+        isiSwr(aksi, data, res);
         if (berubah) onData(res, false);
       }
       return res;
@@ -78,6 +107,8 @@
     setSesi: setSesi,
     hapusSesi: hapusSesi,
     punyaSesi: punyaSesi,
+    simpanMe: simpanMe,
+    bacaMe: bacaMe,
     perf: perf
   };
 
