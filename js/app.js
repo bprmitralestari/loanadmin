@@ -242,12 +242,14 @@
   // Ambil lebih dulu data daftar peran ini saat idle, agar pindah menu terasa instan.
   function prefetchPeran() {
     const r = st.me && st.me.role;
-    const daftar = [];
+    const daftar = [['dashboard', {}]];
     if (r === 'AO') daftar.push(['listPengajuan', { halaman: 1 }], ['listPengajuan', { grup: 'AO_DRAFT', halaman: 1 }]);
     if (r === 'LEGAL') daftar.push(['listPengajuan', { grup: 'LEGAL', halaman: 1 }]);
     if (r === 'LOAN_ADMIN') daftar.push(['listPengajuan', { halaman: 1 }], ['arsipDaftar', { q: '', halaman: 1 }]);
+    if (r === 'DIREKSI') daftar.push(['listPengajuan', { grup: 'DIREKSI_ADMIN', halaman: 1 }], ['listPengajuan', { grup: 'DIREKSI_LEGAL', halaman: 1 }]);
+    if (r === 'ADMINISTRATOR') daftar.push(['listPengajuan', { halaman: 1 }], ['getMaster', {}], ['getKopPdf', {}], ['loginContent', {}], ['listPengguna', {}], ['laporan', {}]);
     const jalankan = function () { API.prefetch(daftar); };
-    if (window.requestIdleCallback) requestIdleCallback(jalankan, { timeout: 2000 }); else setTimeout(jalankan, 800);
+    if (window.requestIdleCallback) requestIdleCallback(jalankan, { timeout: 1500 }); else setTimeout(jalankan, 500);
   }
 
   function masuk() {
@@ -1251,7 +1253,7 @@
     const kelasOpsi = ['A', 'B', 'C', 'D', 'E'].map(function (k) {
       return '<option value="' + k + '">' + esc(k + '. ' + KELAS_KLAS[k]) + '</option>';
     }).join('');
-    return '<div class="card" style="margin-bottom:14px;background:#F8FAFF"><h3>Tambah persyaratan</h3><div class="grid-form">' +
+    return '<div class="card" style="margin-bottom:14px;background:var(--line-2)"><h3>Tambah persyaratan</h3><div class="grid-form">' +
       '<label class="field"><span>Kode *</span><input id="mKode" maxlength="30" placeholder="contoh: PR-44" autocapitalize="characters"></label>' +
       '<label class="field"><span>Nama persyaratan *</span><input id="mNama" maxlength="200"></label>' +
       (adaKelas ? '<label class="field full"><span>Kelas *</span><select id="mKelas">' + kelasOpsi + '</select></label>' : '') +
@@ -2022,6 +2024,26 @@
     toast: toast, loading: loading, gagal: gagal, modal: modal, tanyaYa: tanyaYa,
     bacaBerkas: bacaBerkas, unduhBase64: unduhBase64, kosong: kosong, skeleton: skeleton
   };
+
+  // ---------- Mode tampilan (terang / gelap) ----------
+  const TEMA_KEY = 'elaon.tema';
+  function terapkanTema(t) {
+    const gelap = t === 'gelap';
+    document.documentElement.setAttribute('data-theme', gelap ? 'gelap' : 'terang');
+    try { localStorage.setItem(TEMA_KEY, gelap ? 'gelap' : 'terang'); } catch (e) { /* abaikan */ }
+    const label = gelap ? 'Mode terang' : 'Mode gelap';
+    document.querySelectorAll('[data-tema-btn]').forEach(function (b) {
+      b.textContent = label;
+      b.setAttribute('aria-label', label);
+    });
+  }
+  function gantiTema() {
+    terapkanTema(document.documentElement.getAttribute('data-theme') === 'gelap' ? 'terang' : 'gelap');
+  }
+  document.querySelectorAll('[data-tema-btn]').forEach(function (b) { b.addEventListener('click', gantiTema); });
+  let temaAwal = 'terang';
+  try { temaAwal = localStorage.getItem(TEMA_KEY) === 'gelap' ? 'gelap' : 'terang'; } catch (e) { /* abaikan */ }
+  terapkanTema(temaAwal);
 
   // ---------- Mulai ----------
   document.addEventListener('DOMContentLoaded', function () { boot(); });

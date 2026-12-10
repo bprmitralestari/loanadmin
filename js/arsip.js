@@ -291,7 +291,7 @@
   function formJaminan() {
     const baru = S.jEdit === 'BARU';
     const j = baru ? {} : (S.data.jaminan.find(function (x) { return x.id === S.jEdit; }) || {});
-    return '<div class="card" style="margin-top:12px;background:#F8FAFF"><h3>' + (baru ? 'Tambah jaminan' : 'Ubah data jaminan') + '</h3>' +
+    return '<div class="card" style="margin-top:12px;background:var(--line-2)"><h3>' + (baru ? 'Tambah jaminan' : 'Ubah data jaminan') + '</h3>' +
       '<div class="grid-form">' +
       '<label class="field"><span>Jenis jaminan *</span><select id="jJenis">' + opsi(S.data.jenisJaminan, j.jenis, 'Pilih jenis jaminan') + '</select></label>' +
       '<label class="field"><span>No. sertipikat / BPKB / rangka</span><input id="jNomor" maxlength="60" value="' + esc(j.nomor || '') + '"></label>' +
