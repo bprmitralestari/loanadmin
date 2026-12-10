@@ -598,6 +598,7 @@
     const r = await API.panggil('saveKelengkapan', { id: st.detId, items: konversi }, { sesudah: SESUDAH_DETAIL(st.detId) });
     if (!r.success) return gagal(r);
     toast('Checklist tersimpan (' + r.diperbarui + ' item).');
+    tandaiSimpanCek(st.detId);
     viewChecklist(st.detId);
   }
 
@@ -660,9 +661,9 @@
       const r = await API.panggil('createPengajuan', data, { sesudah: [['listPengajuan', { halaman: 1 }]] });
       btn.disabled = false;
       if (!r.success) return gagal(r);
-      toast('Pengajuan ' + r.id + ' dibuat.');
+      toast('Pengajuan ' + r.id + ' dibuat. Lengkapi checklist awal.');
       st.filter = {}; st.halaman = 1;
-      location.hash = '#/pengajuan';
+      location.hash = '#/checklist/' + encodeURIComponent(r.id);
     });
   }
 
@@ -827,6 +828,27 @@
       '<option value="TIDAK"' + (nilai === 'TIDAK' ? ' selected' : '') + '>Tidak</option></select>';
   }
 
+  // Tombol kirim di kanan bawah. Muncul setelah checklist disimpan (sama dengan tombol di bagian atas).
+  function tombolKirim(aksi, label) {
+    return '<button class="btn primary" style="margin-left:8px" data-kirim-bawah="' + aksi + '">' + esc(label) + '</button>';
+  }
+  // Penanda "checklist sudah disimpan" per pengguna dan pengajuan. Berlaku walau tidak ada pilihan Ada/Tidak
+  // (misalnya hanya catatan), dan bertahan selama tab terbuka.
+  function kunciSimpanCek(id) { return 'elaon.cekSimpan.' + (st.me ? st.me.email : '') + '.' + id; }
+  function tandaiSimpanCek(id) { try { sessionStorage.setItem(kunciSimpanCek(id), '1'); } catch (e) { /* abaikan */ } }
+  function sudahSimpanCekTanda(id) { try { return sessionStorage.getItem(kunciSimpanCek(id)) === '1'; } catch (e) { return false; } }
+
+  function tombolKirimBawah() {
+    const d = st.det;
+    if (!d) return '';
+    const kolom = st.me.role === 'AO' ? 'cekAo' : 'cekAdmin';
+    const sudah = sudahSimpanCekTanda(d.pengajuan.id) || d.items.some(function (it) { return it[kolom] === 'ADA' || it[kolom] === 'TIDAK'; });
+    if (!sudah) return '';
+    if (d.aksi.isiCekAO && d.pengajuan.tahap === 'DRAFT') return tombolKirim('maju', 'Kirim ke Loan Admin');
+    if (d.aksi.kirimDireksi) return tombolKirim('kirimDireksi', 'Kirim ke Direksi');
+    return '';
+  }
+
   function tabKelengkapan() {
     const d = st.det, a = d.aksi;
     const kolomSaya = st.me.role === 'AO' ? 'cekAo' : 'cekAdmin';
@@ -844,7 +866,7 @@
           '<td>' + ((a.isiCekAO || a.isiCekAdmin) ? '<textarea class="catatan-box" data-kode="' + esc(it.kode) + '" data-f="catatan" maxlength="300">' + esc(it.catatan) + '</textarea>' : esc(it.catatan || '-')) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       (a.isiCekAO || a.isiCekAdmin
-        ? '<div style="display:flex;justify-content:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><button class="btn primary" id="btnSimpanCekBawah">Simpan Checklist</button></div>'
+        ? '<div style="display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><button class="btn primary" id="btnSimpanCekBawah">Simpan Checklist</button>' + tombolKirimBawah() + '</div>'
         : '');
   }
 
@@ -1064,7 +1086,10 @@
   // Satu tombol untuk pengikatan dan klasifikasi sekaligus.
   function tombolLegal() {
     if (!bisaIsiLegal()) return '';
-    return '<div class="actions" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-simpan-legal="1">Simpan Pengikatan &amp; Klasifikasi</button></div>';
+    const p = st.det.pengajuan, a = st.det.aksi;
+    const kirim = a.reviewLegal && p.keputusanPengikatan === 'SESUAI' && p.keputusanKlasifikasi === 'SESUAI'
+      ? tombolKirim('legalKirim', 'Kirim ke Direksi') : '';
+    return '<div class="actions" style="justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn primary" data-simpan-legal="1">Simpan Pengikatan &amp; Klasifikasi</button>' + kirim + '</div>';
   }
 
   function keputusanBlok(nama, nilai, tipe) {
@@ -1106,6 +1131,7 @@
     const r = await API.panggil('saveKelengkapan', { id: st.detId, items: konversi }, { sesudah: SESUDAH_DETAIL(st.detId) });
     if (!r.success) return gagal(r);
     toast('Checklist tersimpan (' + r.diperbarui + ' item).');
+    tandaiSimpanCek(st.detId);
     viewDetail(st.detId);
   }
 
@@ -1264,6 +1290,12 @@
       return viewDetail(st.detId);
     }
   }
+
+  // Tombol kirim di kanan bawah memakai alur putusan yang sama dengan tombol di bagian atas.
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest && e.target.closest('[data-kirim-bawah]');
+    if (b) aksiDetail(b.dataset.kirimBawah);
+  });
 
   document.addEventListener('click', function (e) {
     const t = e.target;
