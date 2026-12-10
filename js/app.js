@@ -1252,10 +1252,13 @@
     if (aksi === 'kirimDireksi') {
       const ok = await tanyaYa('Kirim ke Direksi', 'Permohonan kelengkapan berkas akan dikirim ke Direksi beserta laporan dokumen wajib yang belum ada. Tindakan ini dicatat di Log Aktivitas.');
       if (!ok) return;
-      const r = await API.panggil('adminKirimDireksi', { id: st.detId }, { sesudah: SESUDAH_DETAIL(st.detId) });
+      const r = await API.panggil('adminKirimDireksi', { id: st.detId }, { sesudah: [['listPengajuan', { halaman: 1 }], ['dashboard', {}]] });
       if (!r.success) return gagal(r);
       toast('Permohonan dikirim ke Direksi.');
-      return viewDetail(st.detId);
+      // Permohonan keluar dari proses dan halaman kembali ke Daftar Pengajuan.
+      st.detId = ''; st.filter = {}; st.halaman = 1;
+      location.hash = '#/pengajuan';
+      return;
     }
     if (aksi === 'legalKirim') {
       const ok = await tanyaYa('Kirim hasil legal ke Direksi', 'Hasil review pengikatan dan klasifikasi akan dikirim ke Direksi. Setelah dikirim, hasil ini tidak dapat diubah lagi.');
