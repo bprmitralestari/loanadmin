@@ -24,7 +24,7 @@ a:hover { text-decoration: underline; }
 
 /* Tombol & kontrol */
 .btn, button { font: inherit; cursor: pointer; border-radius: var(--r-ctrl); border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 14px; height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-decoration: none; }
-.btn:hover, button:hover { background: #F8FAFC; border-color: #CBD5E1; text-decoration: none; }
+.btn:hover, button:hover { background: var(--line-2); border-color: #CBD5E1; text-decoration: none; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn.primary:hover { background: var(--primary-dark); }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
@@ -53,7 +53,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--ink); white-space: nowrap; }
 .pill-draft { background: var(--canvas); border-style: dashed; border-color: #94A3B8; color: #475569; }
 .pill-admin { background: var(--tint); color: var(--primary); border-color: var(--tint-line); }
-.pill-legal { background: #EEF2FF; color: var(--navy); border-color: #C7D2E8; }
+.pill-legal { background: var(--tint); color: var(--navy); border-color: #C7D2E8; }
 .pill-direksi { background: var(--navy); color: #fff; border-color: var(--navy); }
 .pill-siap { background: var(--ok); color: #fff; border-color: var(--ok); }
 .pill-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
@@ -66,7 +66,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .app { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
 .sidebar { background: var(--navy); color: #C7D2E8; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; height: 100vh; overflow: auto; }
 .brand { display: flex; gap: 10px; align-items: center; padding: 4px 8px; }
-.brand img { width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 8px; padding: 2px; }
+.brand img { width: 40px; height: 40px; object-fit: contain; background: var(--surface); border-radius: 8px; padding: 2px; }
 .brand b { color: #fff; display: block; font-size: 15px; }
 .brand small { color: #9DB8FF; font-size: 12px; }
 .branch { font-size: 12px; background: rgba(255,255,255,.08); border-radius: 8px; padding: 6px 10px; margin: 0 4px; }
@@ -110,9 +110,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 /* Tabel */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
 table { width: 100%; border-collapse: collapse; background: var(--surface); }
-th { text-align: left; font-size: 11.5px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); background: #F8FAFC; font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { text-align: left; font-size: 11.5px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); background: var(--line-2); font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td { padding: 10px 12px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
-tbody tr:hover td { background: #F8FAFC; }
+tbody tr:hover td { background: var(--line-2); }
 td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 td .muted, .muted { color: var(--muted); font-size: 12.5px; }
 .empty { text-align: center; color: var(--muted); padding: 28px 12px; border: 1px dashed var(--line); border-radius: 10px; }
@@ -214,7 +214,7 @@ td select { min-width: 120px; }
 /* v1.2.1: pilihan klasifikasi nasabah (A sampai E) */
 .klas-list { display: grid; gap: 8px; }
 .klas-list button { display: block; width: 100%; height: auto; text-align: left; padding: 10px 12px; line-height: 1.4; white-space: normal; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.klas-list button.on { border-color: #1F5BD1; background: #EEF4FF; box-shadow: 0 0 0 2px rgba(31, 91, 209, .15); }
+.klas-list button.on { border-color: #1F5BD1; background: var(--tint); box-shadow: 0 0 0 2px rgba(31, 91, 209, .15); }
 
 /* v1.2.4: nama pengguna login di sudut kiri atas, di bawah brand */
 .me-box.me-top { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.08); color: #fff; font-size: 13px; line-height: 1.4; }
@@ -223,3 +223,26 @@ td select { min-width: 120px; }
 /* v1.2.6: pilihan sumber (boleh lebih dari satu) */
 .chk-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 .chk-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+
+/* Tombol ganti tampilan */
+.tema-btn { height: 34px; font-size: 12.5px; padding: 0 12px; white-space: nowrap; }
+
+/* Mode gelap: aktif bila <html data-theme="gelap">. Pilihan disimpan di peramban masing-masing. */
+:root[data-theme="gelap"] {
+  color-scheme: dark;
+  --canvas: #0E1521; --surface: #162132; --navy: #E4ECFF; --primary: #5B8BFF; --primary-dark: #7AA2FF;
+  --tint: #1D2C46; --tint-line: #2D4670; --ink: #E3E9F4; --muted: #98A4B6; --line: #2A3850; --line-2: #1D2A3E;
+  --ok: #4CC17F; --ok-bg: #14301F; --ok-line: #22553A; --warn: #E0A526; --warn-bg: #30260F; --warn-line: #5A4716;
+  --danger: #F0555A; --danger-bg: #3A1818; --danger-line: #6B2B2B;
+  --shadow: 0 1px 3px rgba(0,0,0,.35); --shadow-pop: 0 10px 25px -5px rgba(0,0,0,.6);
+}
+:root[data-theme="gelap"] .btn:hover, :root[data-theme="gelap"] button:hover { background: #1F2D44; border-color: #3A4A66; }
+:root[data-theme="gelap"] .ghost:hover { background: var(--tint); color: #9DB8FF; }
+:root[data-theme="gelap"] .ghost.wide { color: #C7D2E8; }
+:root[data-theme="gelap"] .sidebar { background: #0A111C; }
+:root[data-theme="gelap"] .login { background: var(--canvas); }
+:root[data-theme="gelap"] .login-card { background: var(--surface); box-shadow: none; }
+:root[data-theme="gelap"] .login-card h2, :root[data-theme="gelap"] .login-sambut { color: var(--ink); }
+:root[data-theme="gelap"] .input-ico input { background: var(--surface); border-color: var(--line); color: var(--ink); }
+:root[data-theme="gelap"] .login-tema { color: var(--ink); }
+.login-tema { display: flex; justify-content: flex-end; width: 100%; max-width: 440px; }

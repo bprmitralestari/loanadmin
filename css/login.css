@@ -24,14 +24,14 @@
 
 /* Panel kartu masuk */
 .login-panel { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px 24px 40px 12px; gap: 18px; }
-.login-card { width: 100%; max-width: 440px; background: #fff; border-radius: 18px; padding: 36px 28px; box-shadow: 0 20px 50px rgba(15,40,90,.12); }
+.login-card { width: 100%; max-width: 440px; background: var(--surface); border-radius: 18px; padding: 36px 28px; box-shadow: 0 20px 50px rgba(15,40,90,.12); }
 .login-card h2 { font-size: 28px; color: #0B2E6F; margin: 0 0 8px; }
 .login-sambut { color: #6B7A93; margin: 0 0 22px; font-size: 14px; }
 .login-form { display: grid; gap: 16px; }
 .login-field { display: block; }
 .input-ico { position: relative; display: flex; align-items: center; }
 .input-ico > svg { position: absolute; left: 14px; width: 18px; height: 18px; color: #7A8BA8; pointer-events: none; }
-.input-ico input { width: 100%; padding: 14px 46px 14px 44px; border: 1px solid #DDE4F0; border-radius: 12px; font-size: 15px; background: #fff; }
+.input-ico input { width: 100%; padding: 14px 46px 14px 44px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; background: var(--surface); }
 .input-ico input:focus { outline: none; border-color: #1F5BD1; box-shadow: 0 0 0 3px rgba(31,91,209,.15); }
 .eye { position: absolute; right: 8px; background: none; border: 0; padding: 6px; cursor: pointer; color: #7A8BA8; min-height: 0; display: grid; place-items: center; }
 .eye svg { width: 18px; height: 18px; }
@@ -46,7 +46,7 @@
 
 /* Editor tampilan login (Administrator Sistem) */
 .logo-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.slot { border: 1px dashed #C9D6EE; border-radius: 12px; padding: 12px; display: grid; gap: 10px; background: #F8FAFF; }
+.slot { border: 1px dashed #C9D6EE; border-radius: 12px; padding: 12px; display: grid; gap: 10px; background: var(--line-2); }
 .slot img { max-height: 120px; object-fit: contain; background: #fff; border-radius: 8px; }
 .list-edit { display: grid; gap: 8px; }
 .list-edit .row { display: flex; gap: 8px; align-items: center; }
@@ -54,7 +54,7 @@
 
 /* Ringkasan data */
 .ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; }
-.ringkas div { background: #F8FAFF; border: 1px solid #E3EAF7; border-radius: 12px; padding: 12px; }
+.ringkas div { background: var(--line-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .ringkas dt { font-size: 12px; color: #6B7A93; }
 .ringkas dd { margin: 4px 0 0; font-weight: 600; }
 

@@ -2,12 +2,12 @@
 .arsip-split { grid-template-columns: minmax(340px, 1fr) minmax(0, 1.25fr); align-items: start; }
 .viewer-col { position: sticky; top: 16px; }
 .preview { min-height: 520px; border: 1px dashed #C9D6EE; border-radius: 12px; display: grid; place-items: center;
-  background: #F8FAFF; overflow: hidden; }
+  background: var(--line-2); overflow: hidden; }
 .preview iframe, .preview img { width: 100%; height: 72vh; border: 0; object-fit: contain; background: #fff; }
 .pv-head { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 12px;
-  background: #fff; border-bottom: 1px solid #E3EAF7; }
+  background: var(--surface); border-bottom: 1px solid var(--line); }
 
-.kat { border: 1px solid #E3EAF7; border-radius: 12px; margin-bottom: 12px; background: #fff; }
+.kat { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; background: var(--surface); }
 .kat > summary { cursor: pointer; padding: 14px 16px; display: flex; justify-content: space-between; gap: 12px;
   align-items: center; list-style: none; }
 .kat > summary::-webkit-details-marker { display: none; }
@@ -24,7 +24,7 @@
 .cocok-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0;
   border-bottom: 1px solid #EEF2F9; font-size: 14px; flex-wrap: wrap; }
 .jaminan-card { border: 1px solid #E3EAF7; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-.mode-baca { background: #EEF4FF; color: #1F3A7A; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+.mode-baca { background: var(--tint); color: var(--navy); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
 
 @media (max-width: 900px) {
   .arsip-split { grid-template-columns: 1fr; }
