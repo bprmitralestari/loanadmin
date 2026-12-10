@@ -101,14 +101,21 @@
     });
   }
 
-  // Ambil lebih dulu data daftar (tanpa menunggu tampilan). Dilewati bila masih segar.
+  // Ambil lebih dulu data daftar: SATU panggilan 'batch' untuk semua data yang belum segar.
   function prefetch(daftar) {
-    daftar.forEach(function (c) {
+    const perlu = daftar.filter(function (c) {
       let lokal = null;
       try { lokal = JSON.parse(sessionStorage.getItem(swrKunci(c[0], c[1]))); } catch (e) { lokal = null; }
-      if (lokal && Date.now() - lokal.at < 30000) return;
-      panggil(c[0], c[1]).then(function (res) { isiSwr(c[0], c[1], res); }).catch(function () { /* abaikan */ });
+      return !(lokal && Date.now() - lokal.at < 30000);
     });
+    if (!perlu.length) return;
+    panggil('batch', { calls: perlu.map(function (c) { return { action: c[0], data: c[1] }; }) })
+      .then(function (res) {
+        (res && res.hasil || []).forEach(function (r, i) {
+          if (r && r.success && perlu[i]) isiSwr(perlu[i][0], perlu[i][1], r);
+        });
+      })
+      .catch(function () { /* abaikan: prefetch hanya mempercepat */ });
   }
 
   window.API = {

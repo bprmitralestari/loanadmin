@@ -28,6 +28,9 @@
 
   const st = { draft: {}, kep: {}, jalur: '', me: null, filter: {}, halaman: 1, det: null, detId: '', tab: 'kelengkapan', klas: 'A', ikat: 'HT', previewUrl: '', master: 'PERORANGAN' };
 
+  const IKON_BULAN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>';
+  const IKON_MATAHARI = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+
   // ---------- Utilitas UI ----------
   function toast(msg, tipe) {
     const el = document.createElement('div');
@@ -36,7 +39,13 @@
     $('#toasts').appendChild(el);
     setTimeout(function () { el.remove(); }, 3800);
   }
-  function loading(on) { $('#overlay').classList.toggle('hidden', !on); }
+  // Indikator sibuk: bilah tipis di atas layar. Layar tetap bisa dipakai saat server bekerja.
+  let sibukHitung = 0;
+  function loading(on) {
+    sibukHitung = Math.max(0, sibukHitung + (on ? 1 : -1));
+    const bilah = $('#bilahSibuk');
+    if (bilah) bilah.classList.toggle('aktif', sibukHitung > 0);
+  }
   function gagal(res) { toast((res && res.message) || 'Terjadi kesalahan. Coba lagi.', 'error'); }
   function pill(tahap) { return '<span class="pill ' + (TAHAP_CLS[tahap] || '') + '">' + esc(TAHAP[tahap] || tahap) + '</span>'; }
   function skeleton(judul) {
@@ -470,8 +479,8 @@
     if (st.me.role !== 'DIREKSI') {
       return '<section class="card"><div class="card-h"><h2>Tugas Saya</h2><span class="tag">' + res.tugas.length + ' berkas</span></div>' + tabelRingkas(res.tugas, true) + '</section>';
     }
-    const admin = res.tugas.filter(function (r) { return r.adminStatus === 'MENUNGGU'; });
-    const legal = res.tugas.filter(function (r) { return r.adminStatus !== 'MENUNGGU'; });
+    const admin = res.tugasAdmin || [];
+    const legal = res.tugasLegal || [];
     return '<section class="card"><div class="card-h"><h2>Permohonan dari Bagian Loan Admin</h2><span class="tag">' + admin.length + ' berkas</span></div>' + tabelRingkas(admin, true, false, 'admin') + '</section>' +
       '<section class="card" style="margin-top:16px"><div class="card-h"><h2>Permohonan dari Bagian Legal</h2><span class="tag">' + legal.length + ' berkas</span></div>' + tabelRingkas(legal, true, false, 'legal') + '</section>';
   }
@@ -560,36 +569,33 @@
   function renderChecklist(res, id) {
     st.det = res; st.detId = id; st.dj = null;
     const p = res.pengajuan;
-    const wajib = res.items.filter(function (it) { return it.sifat === 'WAJIB'; });
-    const sudah = wajib.filter(function (it) { return it.cekAo === 'ADA'; }).length;
     const bisaKirim = res.aksi.isiCekAO && p.tahap === 'DRAFT' && sudahSimpanCek(res);
     $('#view').innerHTML =
       '<div class="page-head"><div><a href="#/checklist" class="muted">← Daftar dokumen checklist</a>' +
       '<h1 style="margin-top:6px">' + esc(p.nama) + '</h1>' +
-      '<p class="sub">' + esc(p.id) + ' · ' + esc(p.jenisKredit) + ' · ' + esc(p.jenisDebitur === 'PERORANGAN' ? 'Perorangan' : 'Badan Usaha') + ' · ' + sudah + ' / ' + wajib.length + ' item wajib sudah dicek</p>' +
+      '<p class="sub">' + esc(p.id) + ' · ' + esc(p.jenisKredit) + ' · ' + esc(p.jenisDebitur === 'PERORANGAN' ? 'Perorangan' : 'Badan Usaha') + ' · <span id="checklistSub"></span></p>' +
       (p.revisi && p.catatanRevisi ? '<div class="note warn" style="margin-top:10px"><b>Catatan revisi:</b> ' + esc(p.catatanRevisi) + '</div>' : '') +
-      (res.keterangan ? '<div class="note info" style="margin-top:10px"><b>Keterangan kantor:</b> ' + esc(res.keterangan) + '</div>' : '') +
       '</div>' +
       (bisaKirim ? '<div class="dock"><button class="btn primary" id="btnKirimChecklist">Kirim ke Loan Admin</button></div>' : '') + '</div>' +
       '<section class="card">' + (bisaKirim ? '' : (res.aksi.isiCekAO
         ? '<div class="note info" style="margin-bottom:12px">Isi checklist lalu klik Simpan Checklist. Setelah disimpan, tombol kirim ke Loan Admin muncul. Item wajib yang belum Ada tercatat sebagai kekurangan untuk Direksi.</div>'
         : '<div class="note info" style="margin-bottom:12px">Checklist ini sudah dikirim ke Loan Admin dan tidak dapat diubah lagi.</div>')) +
-      tabKelengkapan() + '</section>';
+      '<div id="panelTab">' + tabKelengkapan() + '</div></section>';
+    hubungkanProgres();
+    hitungProgres();
     const sv = $('#btnSimpanCekBawah'); if (sv) sv.onclick = simpanChecklistAO;
     const kr = $('#btnKirimChecklist'); if (kr) kr.onclick = function () { aksiDetail('maju'); };
   }
 
   async function simpanChecklistAO() {
-    const items = kumpulItem($('#view'));
+    const items = kumpulItem($('#panelTab'));
     const konversi = items.map(function (it) {
       const o = { kode: it.kode };
       if (it.catatan !== undefined) o.catatan = it.catatan;
       if (it.cekAo !== undefined) o.cek_ao = it.cekAo;
       return o;
     });
-    loading(true);
-    const r = await API.panggil('saveKelengkapan', { id: st.detId, items: konversi });
-    loading(false);
+    const r = await API.panggil('saveKelengkapan', { id: st.detId, items: konversi }, { sesudah: SESUDAH_DETAIL(st.detId) });
     if (!r.success) return gagal(r);
     toast('Checklist tersimpan (' + r.diperbarui + ' item).');
     viewChecklist(st.detId);
@@ -651,12 +657,11 @@
         plafond: angka($('#fPlafond').value), jangka_bulan: $('#fJangka').value,
         sindikasi: $('#fSindikasi').value, jaminan_beda_nama: $('#fBeda').value
       };
-      loading(true);
-      const r = await API.panggil('createPengajuan', data);
-      loading(false);
+      const r = await API.panggil('createPengajuan', data, { sesudah: [['listPengajuan', { halaman: 1 }]] });
       btn.disabled = false;
       if (!r.success) return gagal(r);
-      toast('Pengajuan ' + r.id + ' dibuat. Lengkapi checklist awal.');
+      toast('Pengajuan ' + r.id + ' dibuat.');
+      st.filter = {}; st.halaman = 1;
       location.hash = '#/pengajuan';
     });
   }
@@ -737,10 +742,10 @@
       tabs = tabs.filter(function (t) { return t[0] !== 'pengikatan' && t[0] !== 'klasifikasi'; });
       if (st.tab === 'pengikatan' || st.tab === 'klasifikasi') st.tab = 'direksi';
     }
-    // Permohonan dari Bagian Legal: tab kelengkapan tidak ditampilkan untuk Direksi.
+    // Permohonan dari Bagian Legal: hanya pengikatan jaminan dan klasifikasi nasabah yang ditampilkan.
     if (st.me.role === 'DIREKSI' && jalurDireksi() === 'legal') {
-      tabs = tabs.filter(function (t) { return t[0] !== 'kelengkapan'; });
-      if (st.tab === 'kelengkapan') st.tab = 'direksi';
+      tabs = tabs.filter(function (t) { return t[0] === 'pengikatan' || t[0] === 'klasifikasi'; });
+      if (['pengikatan', 'klasifikasi'].indexOf(st.tab) < 0) st.tab = 'pengikatan';
     }
     const tombol = [];
     // Tombol kirim muncul setelah semua item wajib diisi (Ada atau Tidak).
@@ -764,7 +769,9 @@
     $('#view').innerHTML =
       '<div class="page-head"><div><a href="' + kembaliUrl() + '" class="muted">← Kembali ke daftar</a>' +
       '<h1 style="margin-top:6px">' + esc(p.nama) + '</h1>' +
-      '<p class="sub">' + esc(p.id) + ' · ' + esc(p.jenisKredit) + ' · ' + esc(p.jenisDebitur === 'PERORANGAN' ? 'Perorangan' : 'Badan Usaha') + ' · Plafond ' + rp(p.plafond) + ' · ' + esc(p.jangkaBulan) + ' bulan</p>' +
+      (st.me.role === 'DIREKSI' && jalurDireksi() === 'legal'
+        ? '<p class="sub">' + esc(p.id) + ' · Pengikatan jaminan &amp; klasifikasi nasabah</p>'
+        : '<p class="sub">' + esc(p.id) + ' · ' + esc(p.jenisKredit) + ' · ' + esc(p.jenisDebitur === 'PERORANGAN' ? 'Perorangan' : 'Badan Usaha') + ' · Plafond ' + rp(p.plafond) + ' · ' + esc(p.jangkaBulan) + ' bulan</p>') +
       '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + pill(p.tahap) + (p.revisi ? '<span class="pill pill-revisi">* Revisi</span>' : '') + '</div></div>' +
       '<div class="dock">' + tombol.filter(function (t, i, arr) { return arr.indexOf(t) === i; }).join('') + '</div></div>' +
       stepper(p) +
@@ -858,9 +865,10 @@
       if (s && s.value === 'ADA') sudah++;
     });
     const n = baris.length, persen = n ? Math.round(sudah / n * 100) : 0;
-    const t = $('#progresTeks'), b = $('#progresBar');
+    const t = $('#progresTeks'), b = $('#progresBar'), sub = $('#checklistSub');
     if (t) t.textContent = sudah + ' / ' + n + ' (' + persen + '%)';
     if (b) b.style.width = persen + '%';
+    if (sub) sub.textContent = sudah + ' / ' + n + ' item wajib sudah dicek';
   }
 
   function tabData() {
@@ -1083,6 +1091,8 @@
     return Object.keys(hasil).map(function (k) { return hasil[k]; });
   }
 
+  const SESUDAH_DETAIL = function (id) { return [['getPengajuan', { id: id }]]; };
+
   async function simpanKelengkapan() {
     const a = st.det.aksi;
     const items = kumpulItem($('#panelTab'));
@@ -1093,15 +1103,13 @@
       if (a.isiCekAdmin && it.cekAdmin !== undefined) o.cek_admin = it.cekAdmin;
       return o;
     });
-    loading(true);
-    const r = await API.panggil('saveKelengkapan', { id: st.detId, items: konversi });
-    loading(false);
+    const r = await API.panggil('saveKelengkapan', { id: st.detId, items: konversi }, { sesudah: SESUDAH_DETAIL(st.detId) });
     if (!r.success) return gagal(r);
     toast('Checklist tersimpan (' + r.diperbarui + ' item).');
     viewDetail(st.detId);
   }
 
-  // Satu tombol untuk pengikatan dan klasifikasi: setiap kelas yang diisi dikirim, keputusan per jenis sekali.
+  // Pengikatan dan klasifikasi dikirim sekaligus dalam SATU panggilan (jobs), bukan satu panggilan per kelas.
   async function simpanLegal() {
     catatDraft();
     const jobs = Object.keys(st.draft).map(function (k) {
@@ -1117,13 +1125,8 @@
       else jobs.push({ tipe: tipe, kelas: tipe === 'PENGIKATAN' ? st.ikat : st.klas, items: [], keputusan: st.kep[tipe] });
     });
     if (!jobs.length) return toast('Belum ada perubahan untuk disimpan.', 'warn');
-    loading(true);
-    for (let i = 0; i < jobs.length; i++) {
-      const j = jobs[i];
-      const r = await API.panggil('saveSubChecklist', { id: st.detId, tipe: j.tipe, kelas: j.kelas, items: j.items, keputusan: j.keputusan });
-      if (!r.success) { loading(false); return gagal(r); }
-    }
-    loading(false);
+    const r = await API.panggil('saveSubChecklist', { id: st.detId, jobs: jobs }, { sesudah: SESUDAH_DETAIL(st.detId) });
+    if (!r.success) return gagal(r);
     st.draft = {}; st.kep = {};
     toast('Pengikatan jaminan dan klasifikasi nasabah tersimpan.');
     viewDetail(st.detId);
@@ -1138,6 +1141,55 @@
     return n ? n + ' item wajib belum ditandai Ada. ' + (d.pengajuan.tahap === 'DRAFT' ? 'Pengajuan tetap dapat dikirim ke Loan Admin.' : 'Item tersebut tercatat pada laporan kelengkapan untuk Direksi.') + ' ' : '';
   }
 
+  // Daftar yang dipakai Daftar Persetujuan dan Beranda (Direksi) dimuat ulang dalam satu panggilan.
+  const SESUDAH_PERSETUJUAN = [
+    ['listPengajuan', { grup: 'DIREKSI_ADMIN', halaman: 1 }],
+    ['listPengajuan', { grup: 'DIREKSI_LEGAL', halaman: 1 }],
+    ['dashboard', {}]
+  ];
+
+  // Optimistis: permohonan yang baru diputuskan dibuang dari salinan daftar di sessionStorage.
+  function buangDariCache(id) {
+    try {
+      Object.keys(sessionStorage).forEach(function (k) {
+        if (k.indexOf('elaon.swr.') !== 0) return;
+        const e = JSON.parse(sessionStorage.getItem(k));
+        if (!e || !e.res) return;
+        let ubah = false;
+        ['items', 'tugas', 'tugasAdmin', 'tugasLegal'].forEach(function (f) {
+          if (!Array.isArray(e.res[f])) return;
+          const n = e.res[f].filter(function (x) { return x.id !== id; });
+          if (n.length !== e.res[f].length) { e.res[f] = n; ubah = true; }
+        });
+        if (ubah) sessionStorage.setItem(k, JSON.stringify(e));
+      });
+    } catch (err) { /* abaikan */ }
+  }
+
+  function segarkanDaftar() {
+    try {
+      Object.keys(sessionStorage).forEach(function (k) {
+        if (k.indexOf('elaon.swr.listPengajuan') === 0 || k.indexOf('elaon.swr.dashboard') === 0) sessionStorage.removeItem(k);
+      });
+    } catch (err) { /* abaikan */ }
+  }
+
+  async function putusanDireksi(o) {
+    const id = st.detId;
+    buangDariCache(id);
+    st.detId = '';
+    toast(o.pesan, o.tipe || 'ok');
+    location.hash = '#/persetujuan';
+    const r = await API.panggil(o.aksi, o.data, { sesudah: SESUDAH_PERSETUJUAN });
+    if (!r.success) {
+      segarkanDaftar();
+      gagal(r);
+      if (location.hash === '#/persetujuan') location.hash = '#/pengajuan/' + encodeURIComponent(id);
+      return;
+    }
+    if (location.hash === '#/persetujuan') route();
+  }
+
   async function aksiDetail(aksi, bagian) {
     if (aksi === 'simpanCek') return simpanKelengkapan();
     if (aksi === 'pdf') {
@@ -1148,43 +1200,33 @@
       return unduhBase64(r.base64, 'application/pdf', r.namaBerkas);
     }
     if (aksi === 'admin_setuju' || aksi === 'admin_revisi') {
-      let catatan = '';
       if (aksi === 'admin_revisi') {
-        catatan = await tanyaTeks('Kembalikan ke Loan Admin', 'Tulis dokumen atau bagian yang harus dilengkapi Loan Admin');
+        const catatan = await tanyaTeks('Kembalikan ke Loan Admin', 'Tulis dokumen atau bagian yang harus dilengkapi Loan Admin');
         if (!catatan) return;
-      } else {
-        const ok = await tanyaYa('Setujui permohonan Loan Admin', 'Permohonan kelengkapan dokumen dari Loan Admin akan ditandai disetujui dan tercatat di Log Aktivitas.');
-        if (!ok) return;
+        return putusanDireksi({ aksi: 'adminPutusan', data: { id: st.detId, aksi: 'REVISI', catatan: catatan },
+          pesan: 'Permohonan dikembalikan ke Loan Admin.', tipe: 'warn' });
       }
-      loading(true);
-      const r = await API.panggil('adminPutusan', { id: st.detId, aksi: aksi === 'admin_setuju' ? 'SETUJUI' : 'REVISI', catatan: catatan });
-      loading(false);
-      if (!r.success) return gagal(r);
-      toast(aksi === 'admin_setuju' ? 'Permohonan Loan Admin disetujui.' : 'Permohonan dikembalikan ke Loan Admin.', aksi === 'admin_setuju' ? 'ok' : 'warn');
-      return viewDetail(st.detId);
+      const ok = await tanyaYa('Setujui permohonan Loan Admin', 'Permohonan kelengkapan dokumen dari Loan Admin akan ditandai disetujui dan tercatat di Log Aktivitas.');
+      if (!ok) return;
+      return putusanDireksi({ aksi: 'adminPutusan', data: { id: st.detId, aksi: 'SETUJUI' },
+        pesan: 'Permohonan Loan Admin disetujui.', tipe: 'ok' });
     }
     if (aksi === 'legal_setuju' || aksi === 'legal_tolak') {
-      let catatan = '';
       if (aksi === 'legal_tolak') {
-        catatan = await tanyaTeks('Tolak permohonan legal', 'Tulis alasan penolakan dan bagian yang harus diperbaiki Bagian Legal');
+        const catatan = await tanyaTeks('Tolak permohonan legal', 'Tulis alasan penolakan dan bagian yang harus diperbaiki Bagian Legal');
         if (!catatan) return;
-      } else {
-        const ok = await tanyaYa('Setujui permohonan legal', 'Hasil review pengikatan dan klasifikasi akan disetujui. Tindakan ini dicatat di Log Aktivitas.');
-        if (!ok) return;
+        return putusanDireksi({ aksi: 'legalPutusanDireksi', data: { id: st.detId, aksi: 'TOLAK', catatan: catatan },
+          pesan: 'Permohonan dikembalikan ke Bagian Legal.', tipe: 'warn' });
       }
-      loading(true);
-      const r = await API.panggil('legalPutusanDireksi', { id: st.detId, aksi: aksi === 'legal_setuju' ? 'SETUJUI' : 'TOLAK', catatan: catatan });
-      loading(false);
-      if (!r.success) return gagal(r);
-      toast(aksi === 'legal_setuju' ? 'Permohonan legal disetujui.' : 'Permohonan dikembalikan ke Bagian Legal.', aksi === 'legal_setuju' ? 'ok' : 'warn');
-      return viewDetail(st.detId);
+      const ok = await tanyaYa('Setujui permohonan legal', 'Hasil review pengikatan dan klasifikasi akan disetujui. Tindakan ini dicatat di Log Aktivitas.');
+      if (!ok) return;
+      return putusanDireksi({ aksi: 'legalPutusanDireksi', data: { id: st.detId, aksi: 'SETUJUI' },
+        pesan: 'Permohonan legal disetujui.', tipe: 'ok' });
     }
     if (aksi === 'kirimDireksi') {
       const ok = await tanyaYa('Kirim ke Direksi', 'Permohonan kelengkapan berkas akan dikirim ke Direksi beserta laporan dokumen wajib yang belum ada. Tindakan ini dicatat di Log Aktivitas.');
       if (!ok) return;
-      loading(true);
-      const r = await API.panggil('adminKirimDireksi', { id: st.detId });
-      loading(false);
+      const r = await API.panggil('adminKirimDireksi', { id: st.detId }, { sesudah: SESUDAH_DETAIL(st.detId) });
       if (!r.success) return gagal(r);
       toast('Permohonan dikirim ke Direksi.');
       return viewDetail(st.detId);
@@ -1192,9 +1234,7 @@
     if (aksi === 'legalKirim') {
       const ok = await tanyaYa('Kirim hasil legal ke Direksi', 'Hasil review pengikatan dan klasifikasi akan dikirim ke Direksi. Setelah dikirim, hasil ini tidak dapat diubah lagi.');
       if (!ok) return;
-      loading(true);
-      const r = await API.panggil('legalKirim', { id: st.detId });
-      loading(false);
+      const r = await API.panggil('legalKirim', { id: st.detId }, { sesudah: SESUDAH_DETAIL(st.detId) });
       if (!r.success) return gagal(r);
       toast('Hasil review legal dikirim ke Direksi.');
       return viewDetail(st.detId);
@@ -1202,19 +1242,12 @@
     if (aksi === 'siapAkad') {
       const ok = await tanyaYa('Setujui & siap akad', 'Pengajuan akan berstatus Siap Akad. Tindakan ini dicatat di Log Aktivitas.');
       if (!ok) return;
-      loading(true);
-      const r = await API.panggil('siapAkad', { id: st.detId });
-      loading(false);
-      if (!r.success) return gagal(r);
-      toast('Pengajuan berstatus Siap Akad.');
-      return viewDetail(st.detId);
+      return putusanDireksi({ aksi: 'siapAkad', data: { id: st.detId }, pesan: 'Pengajuan berstatus Siap Akad.', tipe: 'ok' });
     }
     if (aksi === 'revisi') {
       const catatan = await tanyaTeks('Kembalikan untuk revisi', 'Tulis alasan dan bagian yang perlu diperbaiki');
       if (!catatan) return;
-      loading(true);
-      const r = await API.panggil('advance', { id: st.detId, aksi: 'REVISI', catatan: catatan });
-      loading(false);
+      const r = await API.panggil('advance', { id: st.detId, aksi: 'REVISI', catatan: catatan }, { sesudah: SESUDAH_DETAIL(st.detId) });
       if (!r.success) return gagal(r);
       toast('Pengajuan dikembalikan untuk revisi.', 'warn');
       return viewDetail(st.detId);
@@ -1223,9 +1256,8 @@
       const judul = st.me.role === 'AO' ? 'Kirim ke Loan Admin' : (st.me.role === 'LEGAL' ? 'Kirim persetujuan ke Direksi' : 'Teruskan pengajuan');
       const ok = await tanyaYa(judul, pesanKirimCek() + 'Tindakan ini dicatat di Log Aktivitas dan tidak dapat dibatalkan oleh Anda sendiri.');
       if (!ok) return;
-      loading(true);
-      const r = await API.panggil('advance', { id: st.detId, aksi: 'MAJU' });
-      loading(false);
+      const sesudah = st.me.role === 'AO' ? [['listPengajuan', { grup: 'AO_DRAFT', halaman: 1 }]] : SESUDAH_DETAIL(st.detId);
+      const r = await API.panggil('advance', { id: st.detId, aksi: 'MAJU' }, { sesudah: sesudah });
       if (!r.success) return gagal(r);
       toast('Pengajuan diteruskan ke tahap ' + (TAHAP[r.tahap] || r.tahap) + '.');
       if (st.me.role === 'AO') { location.hash = '#/checklist'; return; }
@@ -1247,9 +1279,7 @@
     const id = b.dataset.hapusPengajuan;
     const ok = await tanyaYa('Hapus pengajuan', 'Pengajuan ' + id + ' akan dihapus permanen beserta checklist dan berkas awalnya. Data arsip debitur tetap tersimpan. Tindakan ini tidak dapat dibatalkan. Lanjutkan?');
     if (!ok) return;
-    loading(true);
-    const r = await API.panggil('hapusPengajuan', { id: id });
-    loading(false);
+    const r = await API.panggil('hapusPengajuan', { id: id }, { sesudah: [['listPengajuan', Object.assign({}, st.filter, { halaman: st.halaman })]] });
     if (!r.success) return gagal(r);
     toast('Pengajuan ' + id + ' dihapus.', 'warn');
     route();
@@ -1378,7 +1408,6 @@
           if (!nama) return toast('Nama persyaratan wajib diisi.', 'error');
           const sumber = Array.from(document.querySelectorAll('input[name=mSumber]:checked')).map(function (x) { return x.value; });
           if (!sumber.length) return toast('Pilih minimal satu sumber.', 'error');
-          loading(true);
           const r = await API.panggil('tambahMaster', {
             jenis: st.master,
             kode: kode,
@@ -1387,8 +1416,7 @@
             sumber: sumber,
             sifat: $('#mSifat') ? $('#mSifat').value : 'WAJIB',
             opsi: $('#mOpsi') ? $('#mOpsi').value : ''
-          });
-          loading(false);
+          }, { sesudah: [['getMaster', {}]] });
           if (!r.success) return gagal(r);
           toast('Persyaratan ' + r.kode + ' ditambahkan.');
           viewMaster();
@@ -1398,9 +1426,7 @@
             const item = res.items.find(function (x) { return x.kode === b.dataset.hapusMaster; });
             const ok = await tanyaYa('Hapus persyaratan', 'Persyaratan "' + (item ? item.nama : b.dataset.hapusMaster) + '" akan dihapus dari master dan dari checklist pengajuan yang masih berjalan. Lanjutkan?');
             if (!ok) return;
-            loading(true);
-            const r = await API.panggil('hapusMaster', { kode: b.dataset.hapusMaster });
-            loading(false);
+            const r = await API.panggil('hapusMaster', { kode: b.dataset.hapusMaster }, { sesudah: [['getMaster', {}]] });
             if (!r.success) return gagal(r);
             toast('Persyaratan dihapus.', 'warn');
             viewMaster();
@@ -1520,9 +1546,7 @@
       b.onclick = async function () {
         const ok = await tanyaYa('Hapus pengguna', 'Akun ' + b.dataset.hapus + ' akan dihapus permanen dan tidak dapat masuk lagi. Riwayat pengajuan yang pernah dibuatnya tetap tersimpan. Lanjutkan?');
         if (!ok) return;
-        loading(true);
-        const x = await API.panggil('hapusPengguna', { username: b.dataset.hapus });
-        loading(false);
+        const x = await API.panggil('hapusPengguna', { username: b.dataset.hapus }, { sesudah: [['listPengguna', {}]] });
         if (!x.success) return gagal(x);
         toast('Akun ' + x.username + ' dihapus.', 'warn');
         viewPengguna();
@@ -1618,9 +1642,7 @@
     sinkron();
     const h = await p;
     if (!h) return;
-    loading(true);
-    const r = await API.panggil('tambahPengguna', h);
-    loading(false);
+    const r = await API.panggil('tambahPengguna', h, { sesudah: [['listPengguna', {}]] });
     if (!r.success) return gagal(r);
     await tampilSandi(r.username, r.sandiSementara);
     viewPengguna();
@@ -2100,8 +2122,9 @@
     try { localStorage.setItem(TEMA_KEY, gelap ? 'gelap' : 'terang'); } catch (e) { /* abaikan */ }
     pasangLogo();
     const label = gelap ? 'Mode terang' : 'Mode gelap';
+    const ikon = gelap ? IKON_MATAHARI : IKON_BULAN;
     document.querySelectorAll('[data-tema-btn]').forEach(function (b) {
-      b.textContent = label;
+      b.innerHTML = ikon + '<span>' + label + '</span>';
       b.setAttribute('aria-label', label);
     });
   }
